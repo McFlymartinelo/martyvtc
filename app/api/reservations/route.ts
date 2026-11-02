@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
 import { auth } from "@/auth";
 import { brand } from "@/config/brand";
+import { formatDateLongue } from "@/lib/dates";
 import { envoyerConfirmationReservation } from "@/lib/email";
+import { prisma } from "@/lib/prisma";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { creerReservation, ReservationError, toutesLesReservations } from "@/lib/reservations";
 import { creerSessionCheckout } from "@/lib/stripe";
 import { reservationSchema } from "@/lib/validations/reservation";
@@ -24,6 +25,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Connectez-vous pour réserver." }, { status: 401 });
   }
 
+  const limit = rateLimit(`reservation:${session.user.id}:${clientIp(request)}`, 8, 10 * 60 * 1000);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "Trop de tentatives. Réessayez dans quelques minutes." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfter) } },
+    );
+  }
+
   const body = await request.json().catch(() => null);
   const parsed = reservationSchema.safeParse(body);
   if (!parsed.success) {
@@ -35,14 +44,29 @@ export async function POST(request: Request) {
 
   try {
     const reservation = await creerReservation(session.user.id, parsed.data);
-    const dateLabel = format(reservation.dateHeure, "EEEE d MMMM yyyy 'à' HH:mm", { locale: fr });
+    const dateLabel = formatDateLongue(reservation.dateHeure);
 
     if (brand.paiementAvantCourse && process.env.STRIPE_SECRET_KEY) {
-      const checkout = await creerSessionCheckout(reservation.id, session.user.email ?? reservation.user.email);
-      if (!checkout.url) {
-        return NextResponse.json({ error: "Impossible d'ouvrir le paiement." }, { status: 502 });
+      try {
+        const checkout = await creerSessionCheckout(
+          reservation.id,
+          session.user.email ?? reservation.user.email,
+        );
+        if (!checkout.url) {
+          throw new Error("Stripe n'a pas renvoyé d'URL de paiement.");
+        }
+        return NextResponse.json({ reservationId: reservation.id, checkoutUrl: checkout.url });
+      } catch (paymentError) {
+        console.error("[reservation] paiement indisponible", paymentError);
+        await prisma.reservation.update({
+          where: { id: reservation.id },
+          data: { statut: "ANNULEE" },
+        });
+        return NextResponse.json(
+          { error: "Le paiement est momentanément indisponible. Aucun débit n'a été effectué, réessayez." },
+          { status: 502 },
+        );
       }
-      return NextResponse.json({ reservationId: reservation.id, checkoutUrl: checkout.url });
     }
 
     await envoyerConfirmationReservation({

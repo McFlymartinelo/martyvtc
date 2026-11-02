@@ -1,6 +1,13 @@
 import { Resend } from "resend";
 import { brand } from "@/config/brand";
-import { formatEuros } from "@/lib/utils";
+import { formatEuros, siteUrl } from "@/lib/utils";
+
+type MailPayload = {
+  to: string;
+  subject: string;
+  html: string;
+  replyTo?: string;
+};
 
 function getResend() {
   const key = process.env.RESEND_API_KEY;
@@ -8,7 +15,35 @@ function getResend() {
   return new Resend(key);
 }
 
-async function sendOrLog(payload: { to: string; subject: string; html: string }) {
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function layout(title: string, content: string) {
+  return `<!doctype html>
+<html lang="fr">
+  <body style="margin:0;background:#070707;color:#f4f1ea;font-family:Arial,Helvetica,sans-serif">
+    <div style="max-width:560px;margin:0 auto;padding:32px 20px">
+      <p style="margin:0 0 24px;font-size:20px;font-weight:700;letter-spacing:-0.03em;color:#c6ff3d">${escapeHtml(brand.name)}</p>
+      <div style="background:#101010;border:1px solid #262626;border-radius:18px;padding:24px">
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.2;color:#f4f1ea">${escapeHtml(title)}</h1>
+        <div style="font-size:14px;line-height:1.65;color:#c7c5be">${content}</div>
+      </div>
+      <p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#8a8a86">
+        ${escapeHtml(brand.legalName)} · ${escapeHtml(brand.contact.telephone)}<br />
+        ${escapeHtml(brand.contact.email)} · ${escapeHtml(brand.contact.zone)}
+      </p>
+    </div>
+  </body>
+</html>`;
+}
+
+async function sendOrLog(payload: MailPayload) {
   const from = process.env.EMAIL_FROM ?? `${brand.name} <noreply@example.com>`;
   const resend = getResend();
 
@@ -28,16 +63,24 @@ export async function envoyerConfirmationReservation(params: {
   dateLabel: string;
   statut: string;
 }) {
+  const safe = {
+    nom: escapeHtml(params.nom),
+    depart: escapeHtml(params.depart),
+    arrivee: escapeHtml(params.arrivee),
+    dateLabel: escapeHtml(params.dateLabel),
+    statut: escapeHtml(params.statut),
+  };
+
   await sendOrLog({
     to: params.to,
     subject: `Réservation ${brand.name} — ${params.statut}`,
-    html: `
-      <p>Bonjour ${params.nom},</p>
-      <p>Votre trajet est enregistré.</p>
-      <p><strong>${params.depart}</strong> → <strong>${params.arrivee}</strong><br/>${params.dateLabel}</p>
-      <p>Statut : ${params.statut}</p>
-      <p>— ${brand.name}</p>
-    `,
+    html: layout(
+      "Votre trajet est enregistré",
+      `<p style="margin:0 0 12px">Bonjour ${safe.nom},</p>
+       <p style="margin:0 0 16px">Votre réservation est bien enregistrée. Statut : <strong style="color:#f4f1ea">${safe.statut}</strong>.</p>
+       <p style="margin:0 0 4px"><strong style="color:#f4f1ea">${safe.depart}</strong> → <strong style="color:#f4f1ea">${safe.arrivee}</strong></p>
+       <p style="margin:0">${safe.dateLabel}</p>`,
+    ),
   });
 }
 
@@ -49,16 +92,26 @@ export async function envoyerRecuPaiement(params: {
   dateLabel: string;
   montantCents: number;
 }) {
+  const safe = {
+    nom: escapeHtml(params.nom),
+    depart: escapeHtml(params.depart),
+    arrivee: escapeHtml(params.arrivee),
+    dateLabel: escapeHtml(params.dateLabel),
+  };
+
   await sendOrLog({
     to: params.to,
     subject: `Reçu de paiement — ${brand.name}`,
-    html: `
-      <p>Bonjour ${params.nom},</p>
-      <p>Paiement reçu : <strong>${formatEuros(params.montantCents)}</strong></p>
-      <p><strong>${params.depart}</strong> → <strong>${params.arrivee}</strong><br/>${params.dateLabel}</p>
-      <p>Merci. À très vite à bord.</p>
-      <p>— ${brand.name}</p>
-    `,
+    html: layout(
+      "Paiement reçu",
+      `<p style="margin:0 0 12px">Bonjour ${safe.nom},</p>
+       <p style="margin:0 0 16px">Nous avons bien reçu votre paiement de <strong style="color:#c6ff3d">${escapeHtml(
+         formatEuros(params.montantCents),
+       )}</strong>.</p>
+       <p style="margin:0 0 4px"><strong style="color:#f4f1ea">${safe.depart}</strong> → <strong style="color:#f4f1ea">${safe.arrivee}</strong></p>
+       <p style="margin:0">${safe.dateLabel}</p>
+       <p style="margin:16px 0 0">Merci. À très vite à bord.</p>`,
+    ),
   });
 }
 
@@ -68,12 +121,50 @@ export async function envoyerMessageContact(params: {
   telephone?: string;
   message: string;
 }) {
+  const safe = {
+    nom: escapeHtml(params.nom),
+    email: escapeHtml(params.email),
+    telephone: escapeHtml(params.telephone ?? ""),
+    message: escapeHtml(params.message).replace(/\n/g, "<br/>"),
+  };
+
   await sendOrLog({
     to: brand.contact.email,
-    subject: `Nouveau message — ${params.nom}`,
-    html: `
-      <p><strong>${params.nom}</strong> (${params.email}${params.telephone ? `, ${params.telephone}` : ""})</p>
-      <p>${params.message.replace(/\n/g, "<br/>")}</p>
-    `,
+    replyTo: params.email,
+    subject: `Nouveau message — ${params.nom.replace(/[\r\n]+/g, " ")}`,
+    html: layout(
+      "Nouveau message depuis le site",
+      `<p style="margin:0 0 12px"><strong style="color:#f4f1ea">${safe.nom}</strong><br />
+       ${safe.email}${safe.telephone ? `<br />${safe.telephone}` : ""}</p>
+       <p style="margin:0">${safe.message}</p>`,
+    ),
+  });
+}
+
+export async function envoyerAccuseContact(params: { to: string; nom: string }) {
+  await sendOrLog({
+    to: params.to,
+    subject: `Message reçu — ${brand.name}`,
+    html: layout(
+      "Message bien reçu",
+      `<p style="margin:0 0 12px">Bonjour ${escapeHtml(params.nom)},</p>
+       <p style="margin:0">Votre message a bien été reçu. Je vous réponds généralement sous quelques heures.</p>
+       <p style="margin:16px 0 0">Pour une demande urgente, le plus rapide reste WhatsApp au ${escapeHtml(
+         brand.contact.telephone,
+       )}.</p>`,
+    ),
+  });
+}
+
+export async function envoyerBienvenue(params: { to: string; nom: string }) {
+  await sendOrLog({
+    to: params.to,
+    subject: `Bienvenue chez ${brand.name}`,
+    html: layout(
+      "Votre compte est prêt",
+      `<p style="margin:0 0 12px">Bonjour ${escapeHtml(params.nom)},</p>
+       <p style="margin:0">Votre accès est créé. Vous pouvez dès maintenant réserver un trajet, suivre vos courses et retrouver vos reçus depuis votre espace client.</p>
+       <p style="margin:16px 0 0"><a href="${siteUrl()}/reservation" style="display:inline-block;background:#c6ff3d;color:#0a0a0a;font-weight:700;padding:12px 18px;border-radius:999px;text-decoration:none">Réserver un trajet</a></p>`,
+    ),
   });
 }

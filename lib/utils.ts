@@ -21,8 +21,15 @@ export function montantReservationCents() {
 }
 
 export function hasGoogleAuth() {
-  return Boolean(
-    (process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID) &&
-      (process.env.GOOGLE_CLIENT_SECRET || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID),
-  );
+  return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+}
+
+/**
+ * N'accepte qu'un chemin interne. Empêche les redirections ouvertes du type
+ * `//evil.com` ou `https://evil.com` après connexion.
+ */
+export function safeCallbackUrl(value: string | null | undefined, fallback = "/compte") {
+  if (!value) return fallback;
+  if (!value.startsWith("/") || value.startsWith("//")) return fallback;
+  return value;
 }

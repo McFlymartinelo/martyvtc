@@ -2,194 +2,362 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --background: #070707;
-  --foreground: #f4f1ea;
-  --accent: #c6ff3d;
-  --accent-foreground: #0a0a0a;
-  --secondary: #f4f1ea;
-  --surface: #101010;
-  --surface-raised: #161616;
-  --border: #242424;
-  --muted: #8a8a86;
-  --danger: #ff4d4d;
+/* ==========================================================================
+   Marty VTC — pont de tokens Aura
+   Direction : Precision / instrument, thème sombre, accent lime.
+   Aucune couleur en dur dans les écrans : tout passe par --aura-*.
+   ========================================================================== */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Pont vers les anciennes variables du projet (compatibilité). */
+  --background: var(--aura-bg);
+  --foreground: var(--aura-ink);
+  --accent: var(--aura-accent);
+  --accent-foreground: var(--aura-on-accent);
+  --secondary: var(--aura-ink);
+  --surface: var(--aura-surface);
+  --surface-raised: var(--aura-surface-2);
+  --border: var(--aura-line);
+  --muted: var(--aura-ink-3);
+  --danger: var(--aura-danger);
+
+  /* Typographie : on réutilise les deux polices next/font de la marque. */
+  --aura-font-display: var(--font-display), "Space Grotesk", ui-sans-serif,
+    system-ui, sans-serif;
+  --aura-font-sans: var(--font-body), "DM Sans", ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", sans-serif;
+
+  /* Fond et surfaces Marty — valeurs synchronisées avec
+     brand-kit/04-tokens/marty-tokens.css. */
+  --aura-bg: #070707;
+  --aura-canvas: #030303;
+  --aura-surface: #101010;
+  --aura-surface-2: #161616;
+  --aura-surface-3: #202020;
+  --aura-ink: #f4f1ea;
+  --aura-ink-2: #c7c5be;
+  --aura-ink-3: #8a8a86;
+  --aura-line: #242424;
+  --aura-line-strong: #3b3b38;
+  --aura-overlay: rgb(3 3 3 / 0.76);
+
+  /* Accent lime Marty. Les canaux alimentent les dégradés d'Aura (carte héro). */
+  --aura-accent-h: 128;
+  --aura-accent-c: 0.19;
+  --aura-accent-l: 90%;
+  --aura-accent: #c6ff3d;
+  --aura-accent-solid: #c6ff3d;
+  --aura-accent-strong: #d8ff78;
+  --aura-accent-soft: #1b240e;
+  --aura-on-accent: #0a0a0a;
+
+  /* États. */
+  --aura-success: #7ee2a8;
+  --aura-success-soft: #12261b;
+  --aura-warn: #ffc46b;
+  --aura-warn-soft: #2a1f0d;
+  --aura-danger: #ff4d4d;
+  --aura-danger-soft: #2b1212;
+  --aura-info: #8ab4ff;
+  --aura-info-soft: #121b2b;
+
+  /* Ombres diffuses, jamais noires dures. */
+  --aura-shadow-1: 0 1px 2px rgb(0 0 0 / 0.24), 0 8px 24px -18px rgb(0 0 0 / 0.5);
+  --aura-shadow-2: 0 2px 6px rgb(0 0 0 / 0.3), 0 18px 40px -24px rgb(0 0 0 / 0.62);
+  --aura-shadow-3: 0 4px 10px rgb(0 0 0 / 0.34), 0 36px 80px -28px rgb(0 0 0 / 0.7);
+  --aura-shadow-accent: 0 16px 38px -18px rgb(198 255 61 / 0.42);
+
+  --aura-glass: color-mix(in oklab, var(--aura-bg) 76%, transparent);
+  --aura-glass-strong: color-mix(in oklab, var(--aura-bg) 90%, transparent);
+  --aura-glass-border: rgb(255 255 255 / 0.1);
+
+  --aura-grain-opacity: 0.045;
+
+  --site-header-h: 64px;
+}
+
+[data-accent="marty"] {
+  --aura-accent: #c6ff3d;
+  --aura-accent-solid: #c6ff3d;
+  --aura-accent-strong: #d8ff78;
+  --aura-accent-soft: #1b240e;
+  --aura-on-accent: #0a0a0a;
+  --aura-shadow-accent: 0 16px 38px -18px rgb(198 255 61 / 0.42);
 }
 
 html {
-  scroll-behavior: smooth;
-}
-
-html,
-body {
-  background: var(--background);
-  color: var(--foreground);
+  scroll-padding-top: calc(var(--site-header-h) + 16px);
 }
 
 body {
-  font-family: var(--font-body), sans-serif;
+  /* next/font expose les variables sur <body> : on résout les polices ici,
+     pas sur :root, sinon var(--font-display) est invalide. */
+  --aura-font-display: var(--font-display), "Space Grotesk", ui-sans-serif,
+    system-ui, sans-serif;
+  --aura-font-sans: var(--font-body), "DM Sans", ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", sans-serif;
+  background: var(--aura-bg);
+  color: var(--aura-ink);
+  font-family: var(--aura-font-sans);
+  font-size: 15px;
+  line-height: 1.55;
   text-rendering: optimizeLegibility;
 }
 
+/* Aura colore tous les liens en accent ; on garde ce comportement uniquement
+   là où c'est voulu (.link-accent, contenu éditorial). */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
 ::selection {
-  background: var(--accent);
-  color: var(--accent-foreground);
+  background: var(--aura-accent);
+  color: var(--aura-on-accent);
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--aura-accent-strong);
   outline-offset: 3px;
 }
 
-.font-display {
-  font-feature-settings: "ss01" 1, "ss03" 1;
+[id] {
+  scroll-margin-top: calc(var(--site-header-h) + 20px);
 }
 
 @layer components {
   .site-wrap {
-    @apply mx-auto w-full max-w-site px-5 sm:px-8;
+    @apply mx-auto w-full max-w-[1180px] px-5 sm:px-8;
+  }
+
+  .site-section {
+    @apply border-t border-line py-16 sm:py-24;
+  }
+
+  .display-hero {
+    font-family: var(--aura-font-display);
+    font-size: clamp(2.55rem, 6vw, 4.9rem);
+    font-weight: 650;
+    line-height: 0.98;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+
+  .display-title {
+    font-family: var(--aura-font-display);
+    font-size: clamp(2rem, 4.2vw, 3.25rem);
+    font-weight: 650;
+    line-height: 1.02;
+    letter-spacing: -0.038em;
+    text-wrap: balance;
+  }
+
+  .display-sub {
+    font-family: var(--aura-font-display);
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+
+  .eyebrow {
+    @apply inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-accent;
+  }
+
+  .lead {
+    @apply text-base leading-relaxed text-[color:var(--aura-ink-2)] sm:text-lg;
+    text-wrap: pretty;
+  }
+
+  .muted {
+    color: var(--aura-ink-3);
+  }
+
+  .link-accent {
+    color: var(--aura-accent-strong);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  .surface-card {
+    @apply rounded-[22px] border border-line bg-surface p-5 sm:p-6;
+  }
+
+  .surface-card--soft {
+    @apply rounded-[22px] border border-transparent bg-surface-raised p-5 sm:p-6;
   }
 
   .hairline {
     @apply border border-line;
   }
 
-  .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 bg-accent px-6 py-3.5 text-sm font-semibold uppercase tracking-[0.16em] text-accent-fg transition-transform duration-200;
-  }
-
-  .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 border border-line px-6 py-3.5 text-sm font-semibold uppercase tracking-[0.16em] text-paper transition-colors duration-200 hover:border-accent hover:text-accent;
+  /* Alias historiques, utilisés par les pages pas encore migrées. */
+  .label {
+    @apply mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] text-muted;
   }
 
   .field {
-    @apply w-full border border-line bg-ink px-4 py-3.5 text-paper focus:border-accent;
+    width: 100%;
+    min-height: 52px;
+    padding: 0 14px;
+    border: 1px solid var(--aura-line);
+    border-radius: var(--aura-r-md);
+    background: var(--aura-surface);
+    color: var(--aura-ink);
+    font-size: 16px;
+    transition: border-color 200ms var(--aura-ease-out),
+      box-shadow 200ms var(--aura-ease-out);
   }
 
   .field::placeholder {
-    color: color-mix(in srgb, var(--muted) 70%, transparent);
+    color: var(--aura-ink-3);
   }
 
-  .label {
-    @apply mb-2 block text-xs uppercase tracking-[0.18em] text-muted;
+  .field:focus {
+    outline: none;
+    border-color: var(--aura-accent);
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--aura-accent) 18%, transparent);
   }
 
-  .premium-active-bg {
-    position: absolute;
-    left: 6px;
-    top: 6px;
-    z-index: 0;
-    height: 44px;
-    width: 0;
-    border-radius: 999px;
-    background: var(--accent);
-    opacity: 0;
-    pointer-events: none;
-    transition: left 0.32s cubic-bezier(0.22, 1, 0.36, 1), width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-      top 0.32s cubic-bezier(0.22, 1, 0.36, 1), height 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  textarea.field {
+    padding-block: 12px;
+    min-height: 110px;
+    resize: vertical;
   }
 
-  .premium-link {
-    position: relative;
-    z-index: 1;
+  .btn-primary,
+  .btn-ghost {
     display: inline-flex;
+    min-height: 48px;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.7rem 1rem 0.7rem 0.85rem;
-    border-radius: 999px;
-    color: var(--foreground);
-    font-size: 0.82rem;
-    font-weight: 500;
-    letter-spacing: 0.01em;
-    transition: color 0.25s ease;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 20px;
+    border-radius: var(--aura-r-full);
+    font-family: var(--aura-font-sans);
+    font-size: 14.5px;
+    font-weight: 650;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: transform 200ms var(--aura-ease-spring),
+      background-color 200ms var(--aura-ease-out),
+      border-color 200ms var(--aura-ease-out);
   }
 
-  .premium-nav:not(:hover) .premium-link.is-active,
-  .premium-link:hover,
-  .premium-dropdown:hover > .premium-link {
-    color: var(--accent-foreground);
+  .btn-primary {
+    border: 1px solid transparent;
+    background: var(--aura-accent-solid);
+    color: var(--aura-on-accent);
+    box-shadow: var(--aura-shadow-accent);
   }
 
-  .premium-cta {
-    position: relative;
-    z-index: 1;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    margin-left: 0.15rem;
-    padding: 0.7rem 1.1rem;
-    border-radius: 999px;
-    background: var(--accent);
-    color: var(--accent-foreground);
-    font-size: 0.82rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+  .btn-ghost {
+    border: 1px solid var(--aura-line-strong);
+    background: transparent;
+    color: var(--aura-ink);
   }
 
-  .premium-chevron {
-    transition: transform 0.25s ease;
+  .btn-primary:active,
+  .btn-ghost:active {
+    transform: scale(0.97);
   }
 
-  .premium-dropdown:hover .premium-chevron {
-    transform: rotate(180deg);
+  .legal-prose {
+    @apply text-[15px] leading-relaxed text-[color:var(--aura-ink-2)];
   }
 
-  .premium-dropdown-menu {
-    position: absolute;
-    top: calc(100% + 14px);
-    left: 50%;
-    z-index: 20;
-    width: 22rem;
-    padding: 0.45rem;
-    border: 1px solid var(--border);
-    background: var(--surface-raised);
-    opacity: 0;
-    visibility: hidden;
-    transform: translate(-50%, 8px) scale(0.96);
-    transform-origin: top center;
-    transition: 0.3s ease;
+  .legal-prose h2 {
+    @apply mt-10 font-display text-xl font-semibold text-paper;
+    letter-spacing: -0.02em;
   }
 
-  .premium-dropdown:hover .premium-dropdown-menu,
-  .premium-dropdown:focus-within .premium-dropdown-menu {
-    opacity: 1;
-    visibility: visible;
-    transform: translate(-50%, 0) scale(1);
+  .legal-prose h2:first-child {
+    @apply mt-0;
   }
 
-  .premium-service {
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-    padding: 0.85rem 0.8rem;
-    transition: background 0.2s ease;
+  .legal-prose p {
+    @apply mt-3;
+    text-wrap: pretty;
   }
 
-  .premium-service:hover {
-    background: color-mix(in srgb, var(--accent) 10%, transparent);
+  .legal-prose ul {
+    @apply mt-3 list-disc space-y-1 pl-5;
   }
 
-  .premium-service-icon {
-    display: grid;
-    height: 2.4rem;
-    width: 2.4rem;
-    place-items: center;
-    background: color-mix(in srgb, var(--accent) 16%, var(--surface));
-    color: var(--accent);
+  .legal-prose a {
+    color: var(--aura-accent-strong);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+}
+
+/* CTA collant mobile de la réservation. */
+.mobile-action-bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 45;
+  border-top: 1px solid var(--aura-line);
+  background: var(--aura-glass-strong);
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+
+/* Tab bar mobile : on réutilise l'aura-tabbar, en la détachant du flux. */
+.mobile-tabbar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 45;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--aura-glass-strong);
+  border-top: 1px solid var(--aura-line);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+
+.mobile-tabbar .aura-tabbar {
+  padding: 4px 10px 8px;
+  background: none;
+}
+
+.mobile-tabbar .aura-tabbar__inner {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.mobile-tabbar .aura-tab[aria-selected="true"] {
+  background: transparent;
+  color: var(--aura-accent-strong);
+}
+
+.mobile-tabbar .aura-tabbar--capsule .aura-tabbar__pill {
+  background: var(--aura-accent-soft);
+}
+
+@media (max-width: 767px) {
+  .has-mobile-tabbar {
+    padding-bottom: calc(78px + env(safe-area-inset-bottom));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 }

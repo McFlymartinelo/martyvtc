@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { jourUtc } from "@/lib/dates";
 import { getDisponibilitesMois } from "@/lib/disponibilites";
-import { disponibiliteSchema } from "@/lib/validations/disponibilite";
+import { disponibiliteJourSchema, disponibiliteSchema } from "@/lib/validations/disponibilite";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -31,6 +31,43 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json().catch(() => null);
+
+  // Mode « journée » : ouvre/ferme un ensemble de créneaux d'un coup.
+  const jour = disponibiliteJourSchema.safeParse(body);
+  if (jour.success) {
+    const date = jourUtc(jour.data.date);
+
+    if (jour.data.creneaux && jour.data.creneaux.length > 0) {
+      await prisma.$transaction(
+        jour.data.creneaux.map((creneau) =>
+          prisma.disponibilite.upsert({
+            where: {
+              date_heureDebut_heureFin: {
+                date,
+                heureDebut: creneau.heureDebut,
+                heureFin: creneau.heureFin,
+              },
+            },
+            create: {
+              date,
+              heureDebut: creneau.heureDebut,
+              heureFin: creneau.heureFin,
+              estDisponible: jour.data.ouvert,
+            },
+            update: { estDisponible: jour.data.ouvert },
+          }),
+        ),
+      );
+    } else {
+      await prisma.disponibilite.updateMany({
+        where: { date },
+        data: { estDisponible: jour.data.ouvert },
+      });
+    }
+
+    return NextResponse.json({ ok: true });
+  }
+
   const parsed = disponibiliteSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
@@ -71,6 +108,6 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Identifiant manquant." }, { status: 400 });
   }
 
-  await prisma.disponibilite.delete({ where: { id } });
+  await prisma.disponibilite.delete({ where: { id } }).catch(() => null);
   return NextResponse.json({ ok: true });
 }

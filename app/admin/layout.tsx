@@ -1,13 +1,13 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { Header } from "@/components/layout/Header";
+import { AdminMobileTabs } from "@/components/admin/AdminNav";
+import { AdminTopBar } from "@/components/admin/AdminTopBar";
 
-const links = [
-  { href: "/admin", label: "Réservations" },
-  { href: "/admin/calendrier", label: "Calendrier" },
-  { href: "/admin/clients", label: "Clients" },
-];
+export const metadata: Metadata = {
+  title: "Administration",
+  robots: { index: false, follow: false },
+};
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
@@ -16,16 +16,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   return (
-    <>
-      <Header />
-      <div className="site-wrap flex gap-6 overflow-x-auto border-b border-line pt-[104px] text-xs uppercase tracking-[0.16em]">
-        {links.map((l) => (
-          <Link key={l.href} href={l.href} className="py-4 text-muted hover:text-accent">
-            {l.label}
-          </Link>
-        ))}
-      </div>
-      <main>{children}</main>
-    </>
+    <div className="min-h-svh">
+      <AdminTopBar name={session.user.name ?? "Admin"} email={session.user.email ?? ""} />
+      <main id="contenu" className="site-wrap pb-24 pt-6 md:pb-10">
+        {children}
+      </main>
+      <AdminMobileTabs />
+    </div>
   );
 }

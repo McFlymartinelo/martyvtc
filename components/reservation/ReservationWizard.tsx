@@ -1,59 +1,118 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { addMinutes, format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
-import { Car, Clock, Plane } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarCheck,
+  Car,
+  Clock,
+  Info,
+  Minus,
+  Plane,
+  Plus,
+  UserRound,
+} from "lucide-react";
 import { aeroports, tarifs, zones, type AeroportId, type ZoneId } from "@/config/tarifs";
 import { brand } from "@/config/brand";
 import { estimerDevis, labelZone, type TypeCourse } from "@/lib/quote";
 import { formatEuros } from "@/lib/utils";
+import { Alert } from "@/components/ui/Alert";
+import { ButtonLink } from "@/components/ui/ButtonLink";
+import { OptionRow } from "@/components/ui/OptionRow";
+import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
 import { AvailabilityCalendar } from "@/components/reservation/AvailabilityCalendar";
 import { QuoteCard } from "@/components/reservation/QuoteCard";
-import { MagneticButton } from "@/components/ui/MagneticButton";
-import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
+import { Button, IconButton, Input, Select, Textarea } from "@/src/aura/react";
 import { cn } from "@/lib/utils";
 
-const formSchema = z.object({
-  typeCourse: z.enum(["ville", "aeroport", "disposition"]),
-  zoneDepart: z.string(),
-  zoneArrivee: z.string(),
-  depart: z.string().optional(),
-  arrivee: z.string().optional(),
-  nombrePassagers: z.coerce.number().int().min(1).max(6),
-  commentaire: z.string().optional(),
-  heuresDisposition: z.coerce.number().int().min(3).max(16),
-  aeroport: z.enum(["cdg", "orly", "beauvais"]),
-  direction: z.enum(["depuis", "vers"]),
-  zoneVille: z.enum(["paris", "banlieue"]),
-  numeroVol: z.string().optional(),
-  terminal: z.string().optional(),
-  heureAtterrissage: z.string().optional(),
-  attenteApresVol: z.boolean(),
-  siegeEnfant: z.boolean(),
-  pourAutrui: z.boolean(),
-  passagerNom: z.string().optional(),
-  passagerTelephone: z.string().optional(),
-});
+const DRAFT_KEY = "marty-reservation-draft";
+
+const formSchema = z
+  .object({
+    typeCourse: z.enum(["ville", "aeroport", "disposition"]),
+    zoneDepart: z.string(),
+    zoneArrivee: z.string(),
+    depart: z.string().optional(),
+    arrivee: z.string().optional(),
+    nombrePassagers: z.coerce.number().int().min(1).max(6),
+    commentaire: z.string().max(500).optional(),
+    heuresDisposition: z.coerce.number().int().min(3).max(16),
+    aeroport: z.enum(["cdg", "orly", "beauvais"]),
+    direction: z.enum(["depuis", "vers"]),
+    zoneVille: z.enum(["paris", "banlieue"]),
+    numeroVol: z.string().max(12).optional(),
+    terminal: z.string().max(20).optional(),
+    heureAtterrissage: z.string().optional(),
+    attenteApresVol: z.boolean(),
+    siegeEnfant: z.boolean(),
+    pourAutrui: z.boolean(),
+    passagerNom: z.string().max(80).optional(),
+    passagerTelephone: z.string().max(20).optional(),
+  })
+  .superRefine((data, ctx) => {
+    const adresse = (value: string | undefined, path: "depart" | "arrivee", message: string) => {
+      if (!value || value.trim().length < 3) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: [path] });
+      }
+    };
+
+    if (data.typeCourse === "ville") {
+      adresse(data.depart, "depart", "Indiquez l'adresse de départ.");
+      adresse(data.arrivee, "arrivee", "Indiquez l'adresse d'arrivée.");
+    }
+
+    if (data.typeCourse === "disposition") {
+      adresse(data.depart, "depart", "Indiquez l'adresse de prise en charge.");
+    }
+
+    if (data.typeCourse === "aeroport") {
+      if (data.direction === "depuis") {
+        adresse(data.arrivee, "arrivee", "Indiquez l'adresse côté ville.");
+      } else {
+        adresse(data.depart, "depart", "Indiquez l'adresse de prise en charge.");
+      }
+      if (!data.numeroVol || data.numeroVol.trim().length < 2) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Indiquez le numéro de vol.", path: ["numeroVol"] });
+      }
+    }
+
+    if (data.pourAutrui) {
+      if (!data.passagerNom || data.passagerNom.trim().length < 2) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Nom du passager requis.", path: ["passagerNom"] });
+      }
+      if (!data.passagerTelephone || data.passagerTelephone.trim().length < 8) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Téléphone du passager requis.",
+          path: ["passagerTelephone"],
+        });
+      }
+    }
+  });
 
 type FormValues = z.infer<typeof formSchema>;
 
-const types: { id: TypeCourse; label: string; text: string; icon: typeof Car }[] = [
+const TYPES: Array<{ id: TypeCourse; label: string; text: string; icon: typeof Car }> = [
   { id: "ville", label: "Ville", text: "Paris & banlieue", icon: Car },
-  { id: "aeroport", label: "Aéroport", text: "30 secondes", icon: Plane },
+  { id: "aeroport", label: "Aéroport", text: "CDG · Orly · Beauvais", icon: Plane },
   { id: "disposition", label: "À disposition", text: "Dès 3 heures", icon: Clock },
 ];
 
+const STEPS = ["Trajet", "Créneau", "Récapitulatif"];
+
 const slide = {
-  enter: (dir: number) => ({ x: dir > 0 ? 40 : -40, opacity: 0 }),
+  enter: (direction: number) => ({ x: direction > 0 ? 28 : -28, opacity: 0 }),
   center: { x: 0, opacity: 1 },
-  exit: (dir: number) => ({ x: dir > 0 ? -40 : 40, opacity: 0 }),
+  exit: (direction: number) => ({ x: direction > 0 ? -28 : 28, opacity: 0 }),
 };
 
 function asType(value?: string | null): TypeCourse {
@@ -61,34 +120,44 @@ function asType(value?: string | null): TypeCourse {
   return "ville";
 }
 
+function asZone(value: string | null, allowed: ZoneId[], fallback: ZoneId): ZoneId {
+  return allowed.includes(value as ZoneId) ? (value as ZoneId) : fallback;
+}
+
 export function ReservationWizard() {
   const router = useRouter();
   const params = useSearchParams();
   const { status } = useSession();
+
+  const slot = params.get("slot");
+  const initialType = asType(params.get("type"));
   const [step, setStep] = useState(0);
-  const [dir, setDir] = useState(1);
-  const [dateHeure, setDateHeure] = useState<string>();
+  const [direction, setDirection] = useState(1);
+  const [dateHeure, setDateHeure] = useState<string | undefined>(() =>
+    slot && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(slot) ? slot : undefined,
+  );
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
+    mode: "onTouched",
     defaultValues: {
-      typeCourse: asType(params.get("type")),
-      zoneDepart: "paris",
-      zoneArrivee: "paris",
+      typeCourse: initialType,
+      zoneDepart: asZone(params.get("from"), zones.map((zone) => zone.id), "paris"),
+      zoneArrivee: asZone(params.get("to"), zones.map((zone) => zone.id), "paris"),
       depart: "",
       arrivee: "",
       nombrePassagers: 1,
       commentaire: "",
-      heuresDisposition: 3,
-      aeroport: "cdg",
-      direction: "depuis",
-      zoneVille: "paris",
+      heuresDisposition: Number(params.get("h")) >= 3 ? Number(params.get("h")) : 3,
+      aeroport: asZone(params.get("air"), [...aeroports], "cdg") as AeroportId,
+      direction: params.get("dir") === "vers" ? "vers" : "depuis",
+      zoneVille: params.get("ville") === "banlieue" ? "banlieue" : "paris",
       numeroVol: "",
       terminal: "",
       heureAtterrissage: "",
-      attenteApresVol: true,
+      attenteApresVol: initialType === "aeroport",
       siegeEnfant: false,
       pourAutrui: false,
       passagerNom: "",
@@ -98,14 +167,35 @@ export function ReservationWizard() {
 
   const values = useWatch({ control: form.control });
   const typeCourse = (values.typeCourse ?? "ville") as TypeCourse;
+  const pourAutrui = Boolean(values.pourAutrui);
+  const siegeEnfant = Boolean(values.siegeEnfant);
+  const attenteApresVol = Boolean(values.attenteApresVol);
+
+  // Reprise du brouillon après connexion. On lit l'URL directement : au premier
+  // rendu, useSearchParams peut être vide le temps de l'hydratation.
+  useEffect(() => {
+    const resume = new URLSearchParams(window.location.search).get("resume");
+    if (resume !== "1") return;
+    try {
+      const raw = window.sessionStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      const draft = JSON.parse(raw) as { values?: FormValues; dateHeure?: string; step?: number };
+      if (draft.values) form.reset(draft.values);
+      if (draft.dateHeure) setDateHeure(draft.dateHeure);
+      if (typeof draft.step === "number") setStep(Math.min(2, Math.max(0, draft.step)));
+    } catch {
+      window.sessionStorage.removeItem(DRAFT_KEY);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const zonesEffectives = useMemo(() => {
     if (typeCourse === "aeroport") {
-      const air = (values.aeroport ?? "cdg") as ZoneId;
-      const ville = (values.zoneVille ?? "paris") as ZoneId;
+      const airport = (values.aeroport ?? "cdg") as ZoneId;
+      const city = (values.zoneVille ?? "paris") as ZoneId;
       return values.direction === "vers"
-        ? { zoneDepart: ville, zoneArrivee: air }
-        : { zoneDepart: air, zoneArrivee: ville };
+        ? { zoneDepart: city, zoneArrivee: airport }
+        : { zoneDepart: airport, zoneArrivee: city };
     }
     return {
       zoneDepart: (values.zoneDepart ?? "paris") as ZoneId,
@@ -120,57 +210,77 @@ export function ReservationWizard() {
         ...zonesEffectives,
         dateHeure,
         heuresDisposition: values.heuresDisposition,
-        siegeEnfant: values.siegeEnfant,
+        siegeEnfant,
       }),
-    [dateHeure, typeCourse, values.heuresDisposition, values.siegeEnfant, zonesEffectives],
+    [dateHeure, siegeEnfant, typeCourse, values.heuresDisposition, zonesEffectives],
   );
 
   const pickupConseil = useMemo(() => {
-    if (typeCourse !== "aeroport" || !values.attenteApresVol || !values.heureAtterrissage || !dateHeure) return null;
+    if (typeCourse !== "aeroport" || !attenteApresVol || !values.heureAtterrissage || !dateHeure) return null;
     const jour = dateHeure.slice(0, 10);
     const landing = parseISO(`${jour}T${values.heureAtterrissage}:00`);
     if (Number.isNaN(landing.getTime())) return null;
     return addMinutes(landing, 45);
-  }, [dateHeure, typeCourse, values.attenteApresVol, values.heureAtterrissage]);
+  }, [attenteApresVol, dateHeure, typeCourse, values.heureAtterrissage]);
 
   const go = (next: number) => {
-    setDir(next > step ? 1 : -1);
+    setDirection(next > step ? 1 : -1);
     setStep(next);
+    setError(undefined);
   };
 
   const resolveAddresses = (data: FormValues) => {
     if (data.typeCourse === "aeroport") {
       const airLabel = `${labelZone(data.aeroport as AeroportId)}${data.terminal ? ` T${data.terminal}` : ""}`;
-      const ville = data.depart || data.arrivee || labelZone(data.zoneVille);
+      const ville = (data.direction === "depuis" ? data.arrivee : data.depart) || labelZone(data.zoneVille as ZoneId);
       if (data.direction === "depuis") {
-        return { depart: airLabel, arrivee: data.arrivee || ville };
+        return { depart: airLabel, arrivee: ville };
       }
-      return { depart: data.depart || ville, arrivee: airLabel };
+      return { depart: ville, arrivee: airLabel };
     }
     if (data.typeCourse === "disposition") {
-      const lieu = data.depart || labelZone(data.zoneDepart as ZoneId);
-      return { depart: lieu, arrivee: `Disposition · ${data.heuresDisposition} h` };
+      return {
+        depart: data.depart || labelZone(data.zoneDepart as ZoneId),
+        arrivee: `Disposition · ${data.heuresDisposition} h`,
+      };
     }
-    return { depart: data.depart || labelZone(data.zoneDepart as ZoneId), arrivee: data.arrivee || labelZone(data.zoneArrivee as ZoneId) };
+    return {
+      depart: data.depart || labelZone(data.zoneDepart as ZoneId),
+      arrivee: data.arrivee || labelZone(data.zoneArrivee as ZoneId),
+    };
+  };
+
+  const nextStep = async () => {
+    const valid = await form.trigger();
+    if (!valid) {
+      const first = Object.keys(form.formState.errors)[0] as keyof FormValues | undefined;
+      if (first) form.setFocus(first);
+      setError("Vérifiez les champs signalés.");
+      return;
+    }
+    go(1);
+  };
+
+  const goToLogin = () => {
+    try {
+      window.sessionStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({ values: form.getValues(), dateHeure, step: 2 }),
+      );
+    } catch {
+      /* stockage indisponible */
+    }
+    router.push(`/connexion?callbackUrl=${encodeURIComponent("/reservation?resume=1")}`);
   };
 
   const submit = form.handleSubmit(async (data) => {
     if (!dateHeure) {
       setError("Choisissez un créneau.");
+      go(1);
       return;
     }
     if (status !== "authenticated") {
-      router.push(`/connexion?callbackUrl=/reservation?type=${data.typeCourse}`);
-      return;
-    }
-    if (data.typeCourse === "aeroport" && !data.numeroVol?.trim()) {
-      setError("Indiquez le numéro de vol.");
-      go(0);
-      return;
-    }
-    if (data.pourAutrui && (!data.passagerNom?.trim() || !data.passagerTelephone?.trim())) {
-      setError("Nom et téléphone du passager requis.");
-      go(0);
+      goToLogin();
       return;
     }
 
@@ -179,7 +289,7 @@ export function ReservationWizard() {
       data.numeroVol && `Vol ${data.numeroVol}`,
       data.terminal && `Terminal ${data.terminal}`,
       data.heureAtterrissage && `Atterrissage ${data.heureAtterrissage}`,
-      data.attenteApresVol && "Prise en charge +45 min",
+      data.typeCourse === "aeroport" && data.attenteApresVol && "Prise en charge +45 min",
       data.siegeEnfant && "Siège enfant",
       data.pourAutrui && `Passager : ${data.passagerNom} (${data.passagerTelephone})`,
     ]
@@ -188,387 +298,526 @@ export function ReservationWizard() {
 
     setPending(true);
     setError(undefined);
-    const res = await fetch("/api/reservations", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        typeCourse: data.typeCourse,
-        zoneDepart: zonesEffectives.zoneDepart,
-        zoneArrivee: zonesEffectives.zoneArrivee,
-        depart,
-        arrivee,
-        dateHeure: new Date(dateHeure).toISOString(),
-        nombrePassagers: data.nombrePassagers,
-        commentaire: [data.commentaire, extras].filter(Boolean).join(" — "),
-        heuresDisposition: data.heuresDisposition,
-        numeroVol: data.numeroVol,
-        terminal: data.terminal,
-        heureAtterrissage: data.heureAtterrissage,
-        attenteApresVol: data.attenteApresVol,
-        siegeEnfant: data.siegeEnfant,
-        pourAutrui: data.pourAutrui,
-        passagerNom: data.passagerNom,
-        passagerTelephone: data.passagerTelephone,
-      }),
-    });
-    const payload = await res.json();
-    setPending(false);
 
-    if (!res.ok) {
-      setError(payload.error ?? "Impossible d'enregistrer.");
-      return;
+    try {
+      const response = await fetch("/api/reservations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          typeCourse: data.typeCourse,
+          zoneDepart: zonesEffectives.zoneDepart,
+          zoneArrivee: zonesEffectives.zoneArrivee,
+          depart,
+          arrivee,
+          // Date locale Paris, convertie côté serveur (pas de dérive de fuseau).
+          dateHeure,
+          nombrePassagers: data.nombrePassagers,
+          commentaire: [data.commentaire, extras].filter(Boolean).join(" — "),
+          heuresDisposition: data.heuresDisposition,
+          numeroVol: data.numeroVol,
+          terminal: data.terminal,
+          heureAtterrissage: data.heureAtterrissage,
+          attenteApresVol: data.attenteApresVol,
+          siegeEnfant: data.siegeEnfant,
+          pourAutrui: data.pourAutrui,
+          passagerNom: data.passagerNom,
+          passagerTelephone: data.passagerTelephone,
+        }),
+      });
+
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        checkoutUrl?: string;
+        redirectUrl?: string;
+        reservationId?: string;
+      };
+
+      if (!response.ok) {
+        setError(payload.error ?? "Impossible d'enregistrer la réservation.");
+        return;
+      }
+
+      window.sessionStorage.removeItem(DRAFT_KEY);
+
+      if (payload.checkoutUrl) {
+        window.location.assign(payload.checkoutUrl);
+        return;
+      }
+
+      router.push(payload.redirectUrl ?? `/reservation/confirmation?id=${payload.reservationId}`);
+      router.refresh();
+    } catch {
+      setError("Connexion impossible. Vérifiez votre réseau et réessayez.");
+    } finally {
+      setPending(false);
     }
-    if (payload.checkoutUrl) {
-      window.location.href = payload.checkoutUrl;
-      return;
-    }
-    router.push(payload.redirectUrl ?? `/reservation/confirmation?id=${payload.reservationId}`);
   });
 
   const whatsappMessage = `Bonjour ${brand.name}, je voudrais ${quote.label} pour ${formatEuros(quote.totalCents)}.`;
 
   return (
-    <div className="border border-line bg-surface p-5 sm:p-8">
-      <ol className="mb-8 flex gap-4 text-xs uppercase tracking-[0.16em] text-muted">
-        {["Trajet", "Créneau", "Récap"].map((label, i) => (
-          <li key={label} className={i === step ? "text-accent" : undefined}>
-            0{i + 1} {label}
-          </li>
-        ))}
-      </ol>
-
-      <form onSubmit={submit} className="grid gap-8 lg:grid-cols-[1fr_16rem]">
-        <div>
-          <AnimatePresence mode="wait" custom={dir}>
-            {step === 0 && (
-              <motion.div key="trajet" custom={dir} variants={slide} initial="enter" animate="center" exit="exit" className="grid gap-5">
-                <div className="grid grid-cols-3 gap-2">
-                  {types.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => form.setValue("typeCourse", item.id)}
-                      className={cn(
-                        "border px-2 py-3 text-left transition-colors",
-                        typeCourse === item.id ? "border-accent bg-accent text-accent-fg" : "border-line",
-                      )}
-                    >
-                      <item.icon className="h-4 w-4" />
-                      <p className="mt-2 text-sm font-semibold">{item.label}</p>
-                      <p className={cn("text-[11px]", typeCourse === item.id ? "text-accent-fg/70" : "text-muted")}>{item.text}</p>
-                    </button>
-                  ))}
-                </div>
-
-                {typeCourse === "ville" && (
-                  <>
-                    <ZoneField
-                      label="Zone de départ"
-                      value={(values.zoneDepart ?? "paris") as ZoneId}
-                      onChange={(id) => form.setValue("zoneDepart", id)}
-                      allowed={["paris", "banlieue"]}
-                    />
-                    <div>
-                      <label htmlFor="depart" className="label">Adresse de départ</label>
-                      <input id="depart" className="field" placeholder="Rue, gare, hôtel…" {...form.register("depart")} />
-                      {form.formState.errors.depart && <p className="mt-2 text-sm text-danger">{form.formState.errors.depart.message}</p>}
-                    </div>
-                    <ZoneField
-                      label="Zone d'arrivée"
-                      value={(values.zoneArrivee ?? "paris") as ZoneId}
-                      onChange={(id) => form.setValue("zoneArrivee", id)}
-                      allowed={["paris", "banlieue", "cdg", "orly", "beauvais"]}
-                    />
-                    <div>
-                      <label htmlFor="arrivee" className="label">Adresse d&apos;arrivée</label>
-                      <input id="arrivee" className="field" placeholder="Destination" {...form.register("arrivee")} />
-                      {form.formState.errors.arrivee && <p className="mt-2 text-sm text-danger">{form.formState.errors.arrivee.message}</p>}
-                    </div>
-                  </>
-                )}
-
-                {typeCourse === "aeroport" && (
-                  <>
-                    <div className="grid grid-cols-2 gap-2">
-                      {(["depuis", "vers"] as const).map((d) => (
-                        <button
-                          key={d}
-                          type="button"
-                          onClick={() => form.setValue("direction", d)}
-                          className={cn("border px-3 py-3 text-sm", values.direction === d ? "border-accent text-accent" : "border-line")}
-                        >
-                          {d === "depuis" ? "Depuis l'aéroport" : "Vers l'aéroport"}
-                        </button>
-                      ))}
-                    </div>
-                    <ZoneField
-                      label="Aéroport"
-                      value={(values.aeroport ?? "cdg") as ZoneId}
-                      onChange={(id) => form.setValue("aeroport", id as AeroportId)}
-                      allowed={[...aeroports]}
-                    />
-                    <ZoneField
-                      label="Côté ville"
-                      value={(values.zoneVille ?? "paris") as ZoneId}
-                      onChange={(id) => form.setValue("zoneVille", id as "paris" | "banlieue")}
-                      allowed={["paris", "banlieue"]}
-                    />
-                    <div>
-                      <label htmlFor="adresse-air" className="label">Adresse à Paris / banlieue</label>
-                      <input
-                        id="adresse-air"
-                        className="field"
-                        placeholder="Hôtel, domicile, gare…"
-                        {...form.register(values.direction === "depuis" ? "arrivee" : "depart")}
-                      />
-                    </div>
-                    <div className="grid gap-4 sm:grid-cols-3">
-                      <div>
-                        <label htmlFor="numeroVol" className="label">N° de vol</label>
-                        <input id="numeroVol" className="field" placeholder="AF1234" {...form.register("numeroVol")} />
-                      </div>
-                      <div>
-                        <label htmlFor="terminal" className="label">Terminal</label>
-                        <input id="terminal" className="field" placeholder="2E" {...form.register("terminal")} />
-                      </div>
-                      <div>
-                        <label htmlFor="heureAtterrissage" className="label">Atterrissage</label>
-                        <input id="heureAtterrissage" type="time" className="field" {...form.register("heureAtterrissage")} />
-                      </div>
-                    </div>
-                    <label className="flex items-start gap-3 border border-line p-4 text-sm">
-                      <input type="checkbox" className="mt-1" {...form.register("attenteApresVol")} />
-                      <span>
-                        <strong>Prise en charge 45 min après l&apos;atterrissage</strong>
-                        <span className="mt-1 block text-muted">Je suis au meeting point, bagages inclus. Pas d&apos;attente facturée.</span>
-                      </span>
-                    </label>
-                  </>
-                )}
-
-                {typeCourse === "disposition" && (
-                  <>
-                    <ZoneField
-                      label="Zone"
-                      value={(values.zoneDepart ?? "paris") as ZoneId}
-                      onChange={(id) => {
-                        form.setValue("zoneDepart", id);
-                        form.setValue("zoneArrivee", id);
-                      }}
-                      allowed={["paris", "banlieue"]}
-                    />
-                    <div>
-                      <label htmlFor="depart-dispo" className="label">Prise en charge</label>
-                      <input id="depart-dispo" className="field" placeholder="Adresse de départ" {...form.register("depart")} />
-                    </div>
-                    <div>
-                      <label htmlFor="heures" className="label">Durée (heures)</label>
-                      <input id="heures" type="number" min={3} max={16} className="field" {...form.register("heuresDisposition")} />
-                      <p className="mt-2 text-xs text-muted">Minimum {tarifs.dispositionMinimumHeures} heures · {formatEuros(tarifs.dispositionHeureCents)} / h</p>
-                    </div>
-                  </>
-                )}
-
-                <div>
-                  <label htmlFor="passagers" className="label">Passagers</label>
-                  <input id="passagers" type="number" min={1} max={6} className="field" {...form.register("nombrePassagers")} />
-                </div>
-
-                <label className="flex items-start gap-3 border border-line p-4 text-sm">
-                  <input type="checkbox" className="mt-1" {...form.register("siegeEnfant")} />
-                  <span>Siège enfant</span>
-                </label>
-
-                <label className="flex items-start gap-3 border border-line p-4 text-sm">
-                  <input type="checkbox" className="mt-1" {...form.register("pourAutrui")} />
-                  <span>
-                    <strong>Réserver pour quelqu&apos;un d&apos;autre</strong>
-                    <span className="mt-1 block text-muted">Vous payez, le passager est pris en charge.</span>
-                  </span>
-                </label>
-
-                {values.pourAutrui && (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="passagerNom" className="label">Nom du passager</label>
-                      <input id="passagerNom" className="field" {...form.register("passagerNom")} />
-                    </div>
-                    <div>
-                      <label htmlFor="passagerTelephone" className="label">Téléphone du passager</label>
-                      <input id="passagerTelephone" className="field" inputMode="tel" {...form.register("passagerTelephone")} />
-                    </div>
-                  </div>
-                )}
-
-                <div>
-                  <label htmlFor="commentaire" className="label">Commentaire</label>
-                  <textarea id="commentaire" rows={2} className="field" placeholder="Consigne, code portail…" {...form.register("commentaire")} />
-                </div>
-
-                <div className="flex flex-wrap gap-3">
-                  <MagneticButton
+    <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
+      <div className="order-1 min-w-0">
+        <div className="rounded-[22px] border border-line bg-surface p-5 sm:p-6">
+          <ol className="grid grid-cols-3 gap-2" aria-label="Étapes de réservation">
+            {STEPS.map((label, index) => {
+              const active = index === step;
+              const done = index < step;
+              return (
+                <li key={label}>
+                  <button
                     type="button"
                     onClick={() => {
-                      if (typeCourse === "aeroport") {
-                        const adresse = values.direction === "depuis" ? values.arrivee : values.depart;
-                        if (!adresse || adresse.length < 3) {
-                          form.setError(values.direction === "depuis" ? "arrivee" : "depart", { message: "Indiquez l'adresse côté ville." });
-                          return;
-                        }
-                        if (!values.numeroVol?.trim()) {
-                          setError("Indiquez le numéro de vol.");
-                          return;
-                        }
-                      } else {
-                        form.trigger(["depart", "arrivee"]).then((ok) => {
-                          if (typeCourse === "disposition") {
-                            if ((values.depart ?? "").length >= 3) {
-                              form.setValue("arrivee", values.depart ?? "");
-                              setError(undefined);
-                              go(1);
-                            }
-                            return;
-                          }
-                          if (ok) {
-                            setError(undefined);
-                            go(1);
-                          }
-                        });
-                        return;
-                      }
-                      setError(undefined);
-                      go(1);
+                      if (index < step) go(index);
                     }}
+                    disabled={index > step}
+                    aria-current={active ? "step" : undefined}
+                    className={cn(
+                      "flex w-full flex-col items-start gap-1 rounded-xl border px-3 py-2 text-left transition-colors",
+                      active && "border-accent/50 bg-accent/5",
+                      done && "border-line hover:border-line-strong",
+                      !active && !done && "border-line opacity-60",
+                    )}
                   >
-                    Choisir un créneau
-                  </MagneticButton>
-                  <WhatsAppButton message={whatsappMessage} />
-                </div>
-                {error && step === 0 && <p className="text-sm text-danger">{error}</p>}
-              </motion.div>
-            )}
-
-            {step === 1 && (
-              <motion.div key="creneau" custom={dir} variants={slide} initial="enter" animate="center" exit="exit">
-                {pickupConseil && (
-                  <p className="mb-6 border border-accent p-4 text-sm">
-                    Créneau conseillé : <strong>{format(pickupConseil, "HH:mm")}</strong> (atterrissage {values.heureAtterrissage} + 45 min).
-                  </p>
-                )}
-                <AvailabilityCalendar value={dateHeure} onSelect={setDateHeure} />
-                <div className="mt-8 flex flex-wrap gap-3">
-                  <button type="button" className="btn-ghost" onClick={() => go(0)}>
-                    Retour
+                    <span className={cn("text-[10px] font-semibold uppercase tracking-[0.16em]", active ? "text-accent" : "muted")}>
+                      0{index + 1}
+                    </span>
+                    <span className="text-xs font-semibold sm:text-sm">{label}</span>
                   </button>
-                  <MagneticButton type="button" onClick={() => dateHeure && go(2)}>
-                    Voir le récapitulatif
-                  </MagneticButton>
-                </div>
-              </motion.div>
-            )}
+                </li>
+              );
+            })}
+          </ol>
 
-            {step === 2 && (
-              <motion.div key="recap" custom={dir} variants={slide} initial="enter" animate="center" exit="exit" className="space-y-6">
-                <dl className="grid gap-4 text-sm sm:grid-cols-2">
-                  <div>
-                    <dt className="label">Trajet</dt>
-                    <dd>{resolveAddresses(values as FormValues).depart} → {resolveAddresses(values as FormValues).arrivee}</dd>
+          <div className="mt-3 flex items-center justify-between rounded-2xl border border-line bg-surface-raised px-4 py-3 lg:hidden">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.16em] muted">Estimation</span>
+            <span className="font-display text-xl font-semibold tracking-[-0.03em] tabular-nums">
+              {formatEuros(quote.totalCents)}
+            </span>
+          </div>
+
+          <form onSubmit={submit} className="mt-6">
+            <AnimatePresence mode="wait" custom={direction} initial={false}>
+              {step === 0 ? (
+                <motion.div
+                  key="trajet"
+                  custom={direction}
+                  variants={slide}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  className="grid gap-5"
+                >
+                  <div className="grid grid-cols-3 gap-2">
+                    {TYPES.map((type) => (
+                      <button
+                        key={type.id}
+                        type="button"
+                        onClick={() => {
+                          form.setValue("typeCourse", type.id, { shouldValidate: true });
+                          if (type.id === "aeroport") form.setValue("attenteApresVol", true);
+                        }}
+                        aria-pressed={typeCourse === type.id}
+                        className={cn(
+                          "rounded-2xl border p-3 text-left transition-colors",
+                          typeCourse === type.id
+                            ? "border-accent bg-accent text-accent-fg"
+                            : "border-line bg-surface hover:border-line-strong",
+                        )}
+                      >
+                        <type.icon className="h-4 w-4" aria-hidden />
+                        <p className="mt-2 text-sm font-semibold">{type.label}</p>
+                        <p className={cn("text-[11px]", typeCourse === type.id ? "text-accent-fg/70" : "muted")}>
+                          {type.text}
+                        </p>
+                      </button>
+                    ))}
                   </div>
-                  <div>
-                    <dt className="label">Quand</dt>
-                    <dd>{dateHeure ? format(parseISO(dateHeure), "EEEE d MMMM yyyy 'à' HH:mm", { locale: fr }) : "—"}</dd>
-                  </div>
-                  <div>
-                    <dt className="label">Passagers</dt>
-                    <dd>
-                      {values.nombrePassagers}
-                      {values.siegeEnfant ? " · siège enfant" : ""}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="label">
-                      {brand.paiementAvantCourse && brand.acomptePourcent < 100
-                        ? `Acompte à régler (${brand.acomptePourcent}%)`
-                        : brand.paiementAvantCourse
-                          ? "À régler"
-                          : "Estimation"}
-                    </dt>
-                    <dd className="font-display text-2xl">{formatEuros(quote.aReglerCents)}</dd>
-                    {brand.paiementAvantCourse && brand.acomptePourcent < 100 && (
-                      <p className="mt-1 text-xs text-muted">
-                        Puis {formatEuros(quote.totalCents - quote.aReglerCents)} au chauffeur, trajet {formatEuros(quote.totalCents)}.
+
+                  {typeCourse === "ville" ? (
+                    <div className="grid gap-4">
+                      <div className="grid grid-cols-2 gap-3">
+                        <Select
+                          label="Zone de départ"
+                          value={(values.zoneDepart ?? "paris") as ZoneId}
+                          onChange={(event) => form.setValue("zoneDepart", event.target.value)}
+                        >
+                          {zones.map((zone) => (
+                            <option key={zone.id} value={zone.id}>
+                              {zone.label}
+                            </option>
+                          ))}
+                        </Select>
+                        <Select
+                          label="Zone d'arrivée"
+                          value={(values.zoneArrivee ?? "paris") as ZoneId}
+                          onChange={(event) => form.setValue("zoneArrivee", event.target.value)}
+                        >
+                          {zones.map((zone) => (
+                            <option key={zone.id} value={zone.id}>
+                              {zone.label}
+                            </option>
+                          ))}
+                        </Select>
+                      </div>
+                      <Input
+                        label="Adresse de départ"
+                        placeholder="Rue, gare, hôtel…"
+                        autoComplete="street-address"
+                        error={form.formState.errors.depart?.message}
+                        {...form.register("depart")}
+                      />
+                      <Input
+                        label="Adresse d'arrivée"
+                        placeholder="Destination"
+                        autoComplete="off"
+                        error={form.formState.errors.arrivee?.message}
+                        {...form.register("arrivee")}
+                      />
+                    </div>
+                  ) : null}
+
+                  {typeCourse === "aeroport" ? (
+                    <div className="grid gap-4">
+                      <div className="grid grid-cols-2 gap-2">
+                        {(["depuis", "vers"] as const).map((value) => (
+                          <button
+                            key={value}
+                            type="button"
+                            onClick={() => form.setValue("direction", value, { shouldValidate: true })}
+                            aria-pressed={values.direction === value}
+                            className={cn(
+                              "min-h-11 rounded-full border px-3 text-sm font-semibold transition-colors",
+                              values.direction === value
+                                ? "border-accent bg-accent text-accent-fg"
+                                : "border-line bg-surface hover:border-line-strong",
+                            )}
+                          >
+                            {value === "depuis" ? "Depuis l'aéroport" : "Vers l'aéroport"}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <Select
+                          label="Aéroport"
+                          value={(values.aeroport ?? "cdg") as AeroportId}
+                          onChange={(event) => form.setValue("aeroport", event.target.value as AeroportId)}
+                        >
+                          {aeroports.map((airport) => (
+                            <option key={airport} value={airport}>
+                              {labelZone(airport)}
+                            </option>
+                          ))}
+                        </Select>
+                        <Select
+                          label="Côté ville"
+                          value={(values.zoneVille ?? "paris") as "paris" | "banlieue"}
+                          onChange={(event) => form.setValue("zoneVille", event.target.value as "paris" | "banlieue")}
+                        >
+                          <option value="paris">Paris</option>
+                          <option value="banlieue">Banlieue</option>
+                        </Select>
+                      </div>
+
+                      <Input
+                        label="Adresse à Paris / banlieue"
+                        placeholder="Hôtel, domicile, gare…"
+                        autoComplete="street-address"
+                        error={
+                          values.direction === "depuis"
+                            ? form.formState.errors.arrivee?.message
+                            : form.formState.errors.depart?.message
+                        }
+                        {...form.register(values.direction === "depuis" ? "arrivee" : "depart")}
+                      />
+
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <Input
+                          label="N° de vol"
+                          placeholder="AF1234"
+                          autoCapitalize="characters"
+                          error={form.formState.errors.numeroVol?.message}
+                          {...form.register("numeroVol")}
+                        />
+                        <Input label="Terminal" placeholder="2E" {...form.register("terminal")} />
+                        <Input label="Atterrissage" type="time" {...form.register("heureAtterrissage")} />
+                      </div>
+
+                      <OptionRow
+                        id="attenteApresVol"
+                        checked={attenteApresVol}
+                        onChange={(checked) => form.setValue("attenteApresVol", checked)}
+                        title="Prise en charge 45 min après l'atterrissage"
+                        description="Je suis le vol, bagages inclus. Aucune attente facturée."
+                      />
+                    </div>
+                  ) : null}
+
+                  {typeCourse === "disposition" ? (
+                    <div className="grid gap-4">
+                      <div className="grid grid-cols-2 gap-3">
+                        <Select
+                          label="Zone"
+                          value={(values.zoneDepart ?? "paris") as ZoneId}
+                          onChange={(event) => {
+                            form.setValue("zoneDepart", event.target.value);
+                            form.setValue("zoneArrivee", event.target.value);
+                          }}
+                        >
+                          <option value="paris">Paris</option>
+                          <option value="banlieue">Banlieue</option>
+                        </Select>
+                        <Select
+                          label="Durée"
+                          value={values.heuresDisposition ?? 3}
+                          onChange={(event) => form.setValue("heuresDisposition", Number(event.target.value))}
+                        >
+                          {Array.from({ length: 14 }, (_, index) => index + 3).map((value) => (
+                            <option key={value} value={value}>
+                              {value} heures
+                            </option>
+                          ))}
+                        </Select>
+                      </div>
+                      <Input
+                        label="Prise en charge"
+                        placeholder="Adresse de départ"
+                        autoComplete="street-address"
+                        error={form.formState.errors.depart?.message}
+                        {...form.register("depart")}
+                      />
+                      <p className="text-xs muted">
+                        Minimum {tarifs.dispositionMinimumHeures} heures ·{" "}
+                        {formatEuros(tarifs.dispositionHeureCents)} / h. Le chauffeur reste à votre disposition.
                       </p>
+                    </div>
+                  ) : null}
+
+                  <div className="flex items-center justify-between gap-4 rounded-2xl border border-line bg-surface-raised px-4 py-3">
+                    <div className="flex items-center gap-2 text-sm">
+                      <UserRound className="h-4 w-4 text-accent" aria-hidden />
+                      <span className="font-semibold">Passagers</span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <IconButton
+                        label="Retirer un passager"
+                        onClick={() => form.setValue("nombrePassagers", Math.max(1, Number(values.nombrePassagers ?? 1) - 1))}
+                      >
+                        <Minus className="h-4 w-4" />
+                      </IconButton>
+                      <span className="min-w-6 text-center font-display text-xl font-semibold tabular-nums">
+                        {values.nombrePassagers ?? 1}
+                      </span>
+                      <IconButton
+                        label="Ajouter un passager"
+                        onClick={() => form.setValue("nombrePassagers", Math.min(6, Number(values.nombrePassagers ?? 1) + 1))}
+                      >
+                        <Plus className="h-4 w-4" />
+                      </IconButton>
+                    </div>
+                  </div>
+
+                  <OptionRow
+                    id="siegeEnfant"
+                    checked={siegeEnfant}
+                    onChange={(checked) => form.setValue("siegeEnfant", checked)}
+                    title="Siège enfant"
+                    description="Gratuit, sur demande. Précisez l'âge si possible dans le commentaire."
+                  />
+
+                  <OptionRow
+                    id="pourAutrui"
+                    checked={pourAutrui}
+                    onChange={(checked) => form.setValue("pourAutrui", checked)}
+                    title="Réserver pour quelqu'un d'autre"
+                    description="Vous payez, le passager est pris en charge."
+                  />
+
+                  {pourAutrui ? (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Input
+                        label="Nom du passager"
+                        error={form.formState.errors.passagerNom?.message}
+                        {...form.register("passagerNom")}
+                      />
+                      <Input
+                        label="Téléphone du passager"
+                        type="tel"
+                        inputMode="tel"
+                        error={form.formState.errors.passagerTelephone?.message}
+                        {...form.register("passagerTelephone")}
+                      />
+                    </div>
+                  ) : null}
+
+                  <Textarea
+                    label="Commentaire (optionnel)"
+                    rows={2}
+                    placeholder="Consigne, code portail, numéro de train…"
+                    {...form.register("commentaire")}
+                  />
+
+                  {error ? <Alert tone="danger">{error}</Alert> : null}
+
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <Button type="button" onClick={() => void nextStep()} icon={<ArrowRight className="h-4 w-4" />}>
+                      Choisir un créneau
+                    </Button>
+                    <WhatsAppButton message={whatsappMessage} />
+                  </div>
+                </motion.div>
+              ) : null}
+
+              {step === 1 ? (
+                <motion.div
+                  key="creneau"
+                  custom={direction}
+                  variants={slide}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  {pickupConseil ? (
+                    <div className="mb-5 flex items-start gap-2 rounded-2xl border border-accent/30 bg-accent/5 p-4 text-sm">
+                      <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
+                      <p>
+                        Créneau conseillé : <strong>{format(pickupConseil, "HH:mm")}</strong> (atterrissage{" "}
+                        {values.heureAtterrissage} + 45 min).
+                      </p>
+                    </div>
+                  ) : null}
+
+                  <AvailabilityCalendar value={dateHeure} onSelect={setDateHeure} />
+
+                  {error ? <Alert tone="danger" className="mt-4">{error}</Alert> : null}
+
+                  <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+                    <Button type="button" variant="ghost" onClick={() => go(0)} icon={<ArrowLeft className="h-4 w-4" />}>
+                      Retour
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        if (!dateHeure) {
+                          setError("Choisissez une date et une heure.");
+                          return;
+                        }
+                        go(2);
+                      }}
+                      disabled={!dateHeure}
+                      icon={<ArrowRight className="h-4 w-4" />}
+                    >
+                      Voir le récapitulatif
+                    </Button>
+                  </div>
+                </motion.div>
+              ) : null}
+
+              {step === 2 ? (
+                <motion.div
+                  key="recap"
+                  custom={direction}
+                  variants={slide}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  className="grid gap-5"
+                >
+                  <dl className="grid gap-3 rounded-2xl border border-line bg-surface-raised p-4 text-sm sm:grid-cols-2">
+                    <div>
+                      <dt className="text-[10px] font-semibold uppercase tracking-[0.16em] muted">Trajet</dt>
+                      <dd className="mt-1 font-medium">
+                        {resolveAddresses(values as FormValues).depart} → {resolveAddresses(values as FormValues).arrivee}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[10px] font-semibold uppercase tracking-[0.16em] muted">Quand</dt>
+                      <dd className="mt-1 font-medium">
+                        {dateHeure
+                          ? format(parseISO(dateHeure), "EEEE d MMMM yyyy 'à' HH:mm", { locale: fr })
+                          : "—"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[10px] font-semibold uppercase tracking-[0.16em] muted">Passagers</dt>
+                      <dd className="mt-1 font-medium">
+                        {values.nombrePassagers}
+                        {siegeEnfant ? " · siège enfant" : ""}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[10px] font-semibold uppercase tracking-[0.16em] muted">
+                        {brand.acomptePourcent < 100 ? `Acompte (${brand.acomptePourcent} %)` : "À régler"}
+                      </dt>
+                      <dd className="mt-1 font-display text-2xl font-semibold text-accent-strong">
+                        {formatEuros(quote.aReglerCents)}
+                      </dd>
+                      {brand.acomptePourcent < 100 ? (
+                        <p className="mt-0.5 text-xs muted">
+                          Puis {formatEuros(quote.totalCents - quote.aReglerCents)} au chauffeur.
+                        </p>
+                      ) : null}
+                    </div>
+                  </dl>
+
+                  {pourAutrui ? (
+                    <p className="text-sm muted">
+                      Passager : {values.passagerNom} · {values.passagerTelephone}
+                    </p>
+                  ) : null}
+
+                  {values.numeroVol ? (
+                    <p className="text-sm muted">
+                      Vol {values.numeroVol}
+                      {values.terminal ? ` · Terminal ${values.terminal}` : ""}
+                      {attenteApresVol ? " · +45 min" : ""}
+                    </p>
+                  ) : null}
+
+                  {status !== "authenticated" ? (
+                    <Alert tone="warn">
+                      Connectez-vous pour confirmer. Votre réservation en cours sera conservée.
+                    </Alert>
+                  ) : null}
+
+                  {error ? <Alert tone="danger">{error}</Alert> : null}
+
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <Button type="button" variant="ghost" onClick={() => go(1)} icon={<ArrowLeft className="h-4 w-4" />}>
+                      Retour
+                    </Button>
+                    {status === "authenticated" ? (
+                      <Button
+                        type="submit"
+                        loading={pending}
+                        disabled={pending}
+                        icon={<CalendarCheck className="h-4 w-4" />}
+                      >
+                        {brand.paiementAvantCourse ? "Payer et confirmer" : "Confirmer la réservation"}
+                      </Button>
+                    ) : (
+                      <Button type="button" onClick={goToLogin} icon={<UserRound className="h-4 w-4" />}>
+                        Se connecter pour confirmer
+                      </Button>
                     )}
                   </div>
-                </dl>
-                {values.pourAutrui && (
-                  <p className="text-sm text-muted">
-                    Passager : {values.passagerNom} · {values.passagerTelephone}
-                  </p>
-                )}
-                {values.numeroVol && (
-                  <p className="text-sm text-muted">
-                    Vol {values.numeroVol}
-                    {values.terminal ? ` · Terminal ${values.terminal}` : ""}
-                    {values.attenteApresVol ? " · +45 min" : ""}
-                  </p>
-                )}
-                {status !== "authenticated" && (
-                  <p className="border border-line p-4 text-sm text-muted">
-                    Vous serez invité à vous connecter pour confirmer.
-                  </p>
-                )}
-                {error && <p className="text-sm text-danger">{error}</p>}
-                <div className="flex flex-wrap gap-3">
-                  <button type="button" className="btn-ghost" onClick={() => go(1)}>
-                    Retour
-                  </button>
-                  <MagneticButton type="submit" disabled={pending}>
-                    {pending ? "Traitement…" : brand.paiementAvantCourse ? "Payer et confirmer" : "Confirmer la réservation"}
-                  </MagneticButton>
-                  <WhatsAppButton message={whatsappMessage} />
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+          </form>
         </div>
-        <QuoteCard quote={quote} />
-      </form>
-    </div>
-  );
-}
-
-function ZoneField({
-  label,
-  value,
-  onChange,
-  allowed,
-}: {
-  label: string;
-  value: ZoneId;
-  onChange: (id: ZoneId) => void;
-  allowed: readonly ZoneId[];
-}) {
-  return (
-    <div>
-      <p className="label">{label}</p>
-      <div className="flex flex-wrap gap-2">
-        {zones
-          .filter((z) => allowed.includes(z.id))
-          .map((z) => (
-            <button
-              key={z.id}
-              type="button"
-              onClick={() => onChange(z.id)}
-              className={cn(
-                "border px-3 py-2 text-sm",
-                value === z.id ? "border-accent bg-accent text-accent-fg" : "border-line",
-              )}
-            >
-              {z.label}
-            </button>
-          ))}
       </div>
+
+      <aside className="order-2 lg:sticky lg:top-24">
+        <QuoteCard quote={quote} />
+        <ButtonLink href="/contact" variant="ghost" size="sm" className="mt-3 w-full">
+          Une question ? Me contacter
+        </ButtonLink>
+      </aside>
     </div>
   );
 }

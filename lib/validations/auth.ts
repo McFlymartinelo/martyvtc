@@ -19,8 +19,16 @@ export const inscriptionSchema = z
     path: ["confirmation"],
   });
 
+const emailConnexion = z
+  .string()
+  .trim()
+  .refine(
+    (value) => z.string().email().safeParse(value).success || /.+@localhost$/i.test(value),
+    "Adresse e-mail invalide.",
+  );
+
 export const connexionSchema = z.object({
-  email: z.string().trim().email("Adresse e-mail invalide."),
+  email: emailConnexion,
   motDePasse: z.string().min(1, "Mot de passe requis."),
 });
 

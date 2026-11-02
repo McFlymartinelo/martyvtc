@@ -3,7 +3,7 @@ set -eu
 
 echo "Application des migrations Prisma…"
 i=0
-until npx prisma migrate deploy; do
+until node ./node_modules/prisma/build/index.js migrate deploy; do
   i=$((i + 1))
   if [ "$i" -ge 30 ]; then
     echo "Impossible d'appliquer les migrations (PostgreSQL injoignable ?)."

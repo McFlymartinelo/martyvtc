@@ -1,11 +1,13 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
-import { useForm } from "react-hook-form";
 import Link from "next/link";
+import { useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { CheckCircle2, Send } from "lucide-react";
+import { Alert } from "@/components/ui/Alert";
 import { contactSchema, type ContactInput } from "@/lib/validations/contact";
-import { MagneticButton } from "@/components/ui/MagneticButton";
+import { Button, Input, Textarea } from "@/src/aura/react";
 
 export function ContactForm() {
   const [sent, setSent] = useState(false);
@@ -17,26 +19,41 @@ export function ContactForm() {
 
   const onSubmit = form.handleSubmit(async (values) => {
     setError(undefined);
-    const res = await fetch("/api/contact", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(values),
-    });
-    if (!res.ok) {
-      const data = await res.json();
-      setError(data.error ?? "Envoi impossible.");
-      return;
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setError(data.error ?? "Envoi impossible.");
+        return;
+      }
+      setSent(true);
+      form.reset();
+    } catch {
+      setError("Envoi impossible. Vérifiez votre réseau et réessayez.");
     }
-    setSent(true);
-    form.reset();
   });
 
   if (sent) {
-    return <p className="border border-accent p-6 text-accent">Message reçu. Je vous réponds rapidement.</p>;
+    return (
+      <div className="rounded-[22px] border border-success/40 bg-success/5 p-6">
+        <CheckCircle2 className="h-6 w-6 text-success" aria-hidden />
+        <h2 className="mt-4 font-display text-2xl font-semibold tracking-[-0.03em]">Message reçu.</h2>
+        <p className="mt-2 text-sm leading-relaxed muted">
+          Je vous réponds généralement sous quelques heures. Pour une demande urgente, WhatsApp reste le plus rapide.
+        </p>
+        <Button variant="outline" className="mt-5" onClick={() => setSent(false)}>
+          Envoyer un autre message
+        </Button>
+      </div>
+    );
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-5">
+    <form onSubmit={onSubmit} className="grid gap-4" noValidate>
       <input
         type="text"
         tabIndex={-1}
@@ -45,40 +62,61 @@ export function ContactForm() {
         className="absolute left-[-9999px] h-0 w-0 opacity-0"
         {...form.register("societe")}
       />
-      <div>
-        <label htmlFor="nom" className="label">Nom</label>
-        <input id="nom" className="field" {...form.register("nom")} />
-        {form.formState.errors.nom && <p className="mt-2 text-sm text-danger">{form.formState.errors.nom.message}</p>}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Input
+          label="Nom"
+          autoComplete="name"
+          placeholder="Votre nom"
+          error={form.formState.errors.nom?.message}
+          {...form.register("nom")}
+        />
+        <Input
+          label="E-mail"
+          type="email"
+          autoComplete="email"
+          placeholder="vous@exemple.fr"
+          error={form.formState.errors.email?.message}
+          {...form.register("email")}
+        />
       </div>
-      <div>
-        <label htmlFor="email" className="label">E-mail</label>
-        <input id="email" type="email" className="field" {...form.register("email")} />
-        {form.formState.errors.email && <p className="mt-2 text-sm text-danger">{form.formState.errors.email.message}</p>}
-      </div>
-      <div>
-        <label htmlFor="telephone" className="label">Téléphone</label>
-        <input id="telephone" className="field" {...form.register("telephone")} />
-      </div>
-      <div>
-        <label htmlFor="message" className="label">Message</label>
-        <textarea id="message" rows={5} className="field" {...form.register("message")} />
-        {form.formState.errors.message && <p className="mt-2 text-sm text-danger">{form.formState.errors.message.message}</p>}
-      </div>
-      <label className="flex items-start gap-3 border border-line p-4 text-sm">
-        <input type="checkbox" className="mt-1" {...form.register("consentement")} />
-        <span>
+
+      <Input
+        label="Téléphone (optionnel)"
+        type="tel"
+        autoComplete="tel"
+        inputMode="tel"
+        placeholder="06 12 34 56 78"
+        {...form.register("telephone")}
+      />
+
+      <Textarea
+        label="Message"
+        rows={5}
+        placeholder="Trajet, dates, nombre de passagers…"
+        error={form.formState.errors.message?.message}
+        {...form.register("message")}
+      />
+
+      <label className="flex items-start gap-3 rounded-2xl border border-line bg-surface p-4 text-sm">
+        <input type="checkbox" className="mt-1 h-4 w-4 accent-[var(--aura-accent)]" {...form.register("consentement")} />
+        <span className="text-[color:var(--aura-ink-2)]">
           J&apos;accepte que ces informations soient utilisées pour me recontacter, conformément à la{" "}
-          <Link href="/confidentialite" className="text-accent hover:underline">
+          <Link href="/confidentialite" className="link-accent">
             politique de confidentialité
           </Link>
           .
         </span>
       </label>
-      {form.formState.errors.consentement && (
-        <p className="text-sm text-danger">{form.formState.errors.consentement.message}</p>
-      )}
-      {error && <p className="text-sm text-danger">{error}</p>}
-      <MagneticButton type="submit">Envoyer</MagneticButton>
+      {form.formState.errors.consentement?.message ? (
+        <p className="aura-error-text">{form.formState.errors.consentement.message}</p>
+      ) : null}
+
+      {error ? <Alert tone="danger">{error}</Alert> : null}
+
+      <Button type="submit" loading={form.formState.isSubmitting} icon={<Send className="h-4 w-4" />}>
+        Envoyer le message
+      </Button>
     </form>
   );
 }

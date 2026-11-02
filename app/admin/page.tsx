@@ -1,24 +1,14 @@
 import type { Metadata } from "next";
-import { ReservationTable } from "@/components/admin/ReservationTable";
-import { toutesLesReservations } from "@/lib/reservations";
+import { auth } from "@/auth";
+import { AdminDashboard } from "@/components/admin/AdminDashboard";
+import { getAdminDashboard } from "@/lib/admin-dashboard";
 
-export const metadata: Metadata = { title: "Admin" };
+export const metadata: Metadata = { title: "Tableau de bord" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const reservations = await toutesLesReservations();
+  const [session, data] = await Promise.all([auth(), getAdminDashboard()]);
+  const prenom = session?.user?.name?.split(" ")[0] ?? "Admin";
 
-  return (
-    <section className="site-wrap py-12">
-      <h1 className="font-display text-4xl font-semibold">Réservations</h1>
-      <div className="mt-8">
-        <ReservationTable
-          reservations={reservations.map((r) => ({
-            ...r,
-            dateHeure: r.dateHeure.toISOString(),
-          }))}
-        />
-      </div>
-    </section>
-  );
+  return <AdminDashboard data={data} prenom={prenom} />;
 }

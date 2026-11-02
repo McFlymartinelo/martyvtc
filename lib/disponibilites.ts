@@ -1,24 +1,30 @@
-import { addMinutes, format, parseISO, startOfDay } from "date-fns";
-import { fr } from "date-fns/locale";
-import { jourUtc } from "@/lib/dates";
+import { addMinutes, parseISO, startOfDay } from "date-fns";
+import type { Prisma } from "@prisma/client";
+import { heureMinuteParis, jourParisUtc, ymdInZone, zonedLocalToUtc } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
+type DbClient = Prisma.TransactionClient | typeof prisma;
+
 export function slotKey(date: Date, heureDebut: string) {
-  return `${format(date, "yyyy-MM-dd")}-${heureDebut}`;
+  return `${ymdInZone(date)}-${heureDebut}`;
 }
 
 export async function getDisponibilitesMois(annee: number, mois: number) {
-  const debut = new Date(Date.UTC(annee, mois - 1, 1));
-  const fin = new Date(Date.UTC(annee, mois, 1));
+  const debutJour = new Date(Date.UTC(annee, mois - 1, 1));
+  const finJour = new Date(Date.UTC(annee, mois, 1));
+  const debutInstant = zonedLocalToUtc(`${annee}-${String(mois).padStart(2, "0")}-01T00:00:00`);
+  const finInstant = zonedLocalToUtc(
+    mois === 12 ? `${annee + 1}-01-01T00:00:00` : `${annee}-${String(mois + 1).padStart(2, "0")}-01T00:00:00`,
+  );
 
   const [creneaux, reservations] = await Promise.all([
     prisma.disponibilite.findMany({
-      where: { date: { gte: debut, lt: fin } },
+      where: { date: { gte: debutJour, lt: finJour } },
       orderBy: [{ date: "asc" }, { heureDebut: "asc" }],
     }),
     prisma.reservation.findMany({
       where: {
-        dateHeure: { gte: debut, lt: fin },
+        dateHeure: { gte: debutInstant, lt: finInstant },
         statut: { in: ["EN_ATTENTE", "CONFIRMEE"] },
       },
       select: { dateHeure: true },
@@ -26,28 +32,28 @@ export async function getDisponibilitesMois(annee: number, mois: number) {
   ]);
 
   const reserves = new Set(
-    reservations.map((r) => format(r.dateHeure, "yyyy-MM-dd'T'HH:mm")),
+    reservations.map((reservation) => `${ymdInZone(reservation.dateHeure)}T${heureMinuteParis(reservation.dateHeure)}`),
   );
 
-  return creneaux.map((c) => {
-    const jour = c.date.toISOString().slice(0, 10);
-    const occupe = reserves.has(`${jour}T${c.heureDebut}`);
+  return creneaux.map((creneau) => {
+    const jour = creneau.date.toISOString().slice(0, 10);
+    const occupe = reserves.has(`${jour}T${creneau.heureDebut}`);
     return {
-      id: c.id,
+      id: creneau.id,
       date: jour,
-      heureDebut: c.heureDebut,
-      heureFin: c.heureFin,
-      estDisponible: c.estDisponible && !occupe,
+      heureDebut: creneau.heureDebut,
+      heureFin: creneau.heureFin,
+      estDisponible: creneau.estDisponible && !occupe,
       occupe,
     };
   });
 }
 
-export async function creneauEstLibre(dateHeure: Date) {
-  const jour = jourUtc(dateHeure);
-  const heure = format(dateHeure, "HH:mm");
+export async function creneauEstLibre(dateHeure: Date, tx: DbClient = prisma) {
+  const jour = jourParisUtc(dateHeure);
+  const heure = heureMinuteParis(dateHeure);
 
-  const creneau = await prisma.disponibilite.findFirst({
+  const creneau = await tx.disponibilite.findFirst({
     where: {
       date: jour,
       heureDebut: heure,
@@ -57,7 +63,7 @@ export async function creneauEstLibre(dateHeure: Date) {
 
   if (!creneau) return false;
 
-  const existante = await prisma.reservation.findFirst({
+  const existante = await tx.reservation.findFirst({
     where: {
       dateHeure,
       statut: { in: ["EN_ATTENTE", "CONFIRMEE"] },
@@ -72,13 +78,9 @@ export async function getApercuDisponibilites(jours = 14) {
   const fin = addMinutes(debut, jours * 24 * 60);
 
   return getDisponibilitesMois(debut.getFullYear(), debut.getMonth() + 1).then((all) =>
-    all.filter((c) => {
-      const d = parseISO(`${c.date}T${c.heureDebut}:00`);
-      return d >= debut && d < fin && c.estDisponible;
+    all.filter((creneau) => {
+      const date = parseISO(`${creneau.date}T${creneau.heureDebut}:00`);
+      return date >= debut && date < fin && creneau.estDisponible;
     }),
   );
-}
-
-export function labelJour(date: string) {
-  return format(parseISO(date), "EEEE d MMMM", { locale: fr });
 }

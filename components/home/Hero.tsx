@@ -1,97 +1,70 @@
-"use client";
-
-import { motion } from "framer-motion";
+import { Car, MapPin, Plane, ShieldCheck, Sparkles } from "lucide-react";
 import { brand } from "@/config/brand";
 import type { HomeStats } from "@/lib/stats";
-import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
-import { MagneticButton } from "@/components/ui/MagneticButton";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
-import { VehicleParallax } from "@/components/home/VehicleParallax";
-
-const fade = {
-  hidden: { opacity: 0, y: 24 },
-  show: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: { delay: 0.08 * i, duration: 0.7, ease: [0.22, 1, 0.36, 1] as const },
-  }),
-};
+import { QuickQuote } from "@/components/home/QuickQuote";
 
 export function Hero({ stats }: { stats: HomeStats }) {
   return (
-    <section className="relative min-h-[100svh] overflow-hidden pt-24">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,color-mix(in_srgb,var(--accent)_12%,transparent),transparent_52%)]" />
-      <div className="site-wrap relative flex min-h-[calc(100svh-6rem)] flex-col justify-center py-12">
-        <motion.p
-          custom={0}
-          variants={fade}
-          initial="hidden"
-          animate="show"
-          className="text-xs uppercase tracking-[0.28em] text-accent"
-        >
-          {brand.contact.zone}
-        </motion.p>
-        <motion.h1
-          custom={1}
-          variants={fade}
-          initial="hidden"
-          animate="show"
-          className="mt-6 max-w-5xl font-display text-[12vw] font-semibold leading-[0.86] tracking-tighterx sm:text-7xl lg:text-8xl"
-        >
-          {brand.headline}
-          <span className="mt-2 block text-accent">{brand.headlineAccent}</span>
-        </motion.h1>
-        <motion.p
-          custom={2}
-          variants={fade}
-          initial="hidden"
-          animate="show"
-          className="mt-8 max-w-xl text-base text-muted sm:text-lg"
-        >
-          {brand.description}
-        </motion.p>
-        <motion.div
-          custom={3}
-          variants={fade}
-          initial="hidden"
-          animate="show"
-          className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-center"
-        >
-          <MagneticButton href="/reservation">Réserver un trajet</MagneticButton>
-          <MagneticButton href="/reservation?type=aeroport" className="!bg-transparent !text-paper hairline">
-            Course aéroport
-          </MagneticButton>
-          <WhatsAppButton />
-        </motion.div>
-        <motion.div custom={4} variants={fade} initial="hidden" animate="show" className="mt-16">
-          <VehicleParallax />
-        </motion.div>
-        <motion.dl
-          custom={5}
-          variants={fade}
-          initial="hidden"
-          animate="show"
-          className="mt-10 grid grid-cols-3 gap-4 border-t border-line pt-8"
-        >
-          <div>
-            <dt className="text-xs uppercase tracking-[0.16em] text-muted">Trajets</dt>
-            <dd className="font-display text-3xl font-semibold">
-              <AnimatedCounter value={stats.trajets} />
-            </dd>
+    <section className="relative overflow-hidden">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(70%_100%_at_50%_0%,color-mix(in_oklab,var(--aura-accent)_14%,transparent),transparent_72%)]"
+      />
+      <div className="site-wrap relative grid gap-10 py-12 lg:grid-cols-[1.08fr_0.92fr] lg:items-start lg:gap-14 lg:py-20">
+        <div>
+          <p className="eyebrow">
+            <MapPin className="h-3.5 w-3.5" /> {brand.contact.zone}
+          </p>
+          <h1 className="display-hero mt-5 text-paper">
+            {brand.headline}
+            <span className="mt-2 block text-accent">{brand.headlineAccent}</span>
+          </h1>
+          <p className="lead mt-6 max-w-xl">{brand.description}</p>
+
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <ButtonLink href="/reservation" size="lg">
+              Réserver un trajet
+            </ButtonLink>
+            <ButtonLink href="/reservation?type=aeroport" variant="outline" size="lg" icon={<Plane className="h-4 w-4" />}>
+              Course aéroport
+            </ButtonLink>
+            <WhatsAppButton />
           </div>
-          <div>
-            <dt className="text-xs uppercase tracking-[0.16em] text-muted">Note</dt>
-            <dd className="font-display text-3xl font-semibold">
-              <AnimatedCounter value={stats.note} decimals={1} />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs uppercase tracking-[0.16em] text-muted">Ponctualité</dt>
-            <dd className="font-display text-3xl font-semibold">
-              <AnimatedCounter value={stats.ponctualite} suffix="%" />
-            </dd>
-          </div>
-        </motion.dl>
+
+          <ul className="mt-8 flex flex-wrap gap-2 text-xs">
+            {[
+              { icon: Car, label: "Véhicule premium" },
+              { icon: ShieldCheck, label: "Chauffeur professionnel" },
+              { icon: Sparkles, label: "Sans plateforme" },
+            ].map((item) => (
+              <li key={item.label} className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-[color:var(--aura-ink-2)]">
+                <item.icon className="h-3.5 w-3.5 text-accent" aria-hidden />
+                {item.label}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="lg:sticky lg:top-24">
+          <QuickQuote />
+        </div>
+      </div>
+
+      <div className="site-wrap pb-12">
+        <dl className="grid grid-cols-3 divide-x divide-line rounded-[22px] border border-line bg-surface">
+          {[
+            { label: "Trajets", value: `${stats.trajets}` },
+            { label: "Note", value: stats.note.toFixed(1) },
+            { label: "Ponctualité", value: `${stats.ponctualite}%` },
+          ].map((item) => (
+            <div key={item.label} className="px-4 py-5 text-center sm:px-6">
+              <dt className="text-[10px] font-semibold uppercase tracking-[0.16em] muted">{item.label}</dt>
+              <dd className="mt-1 font-display text-3xl font-semibold tracking-[-0.04em] aura-num">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
   );

@@ -3,7 +3,9 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     ports:
-      - "5432:5432"
+      # 5433 pour ne pas entrer en conflit avec un PostgreSQL déjà installé
+      # sur la machine (ou un autre projet Docker).
+      - "5433:5432"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres

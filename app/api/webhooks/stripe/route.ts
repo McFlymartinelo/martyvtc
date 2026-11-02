@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
+import { formatDateLongue } from "@/lib/dates";
 import { envoyerRecuPaiement } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
 import { getStripe } from "@/lib/stripe";
@@ -66,17 +65,28 @@ export async function POST(request: Request) {
       nom: reservation.user.name ?? "client",
       depart: reservation.depart,
       arrivee: reservation.arrivee,
-      dateLabel: format(reservation.dateHeure, "EEEE d MMMM yyyy 'à' HH:mm", { locale: fr }),
+      dateLabel: formatDateLongue(reservation.dateHeure),
       montantCents: session.amount_total ?? reservation.paiements.at(-1)?.montant ?? 0,
     });
   }
 
-  if (event.type === "checkout.session.expired") {
+  if (event.type === "checkout.session.expired" || event.type === "checkout.session.async_payment_failed") {
     const checkoutId = event.data.object.id;
     await prisma.paiement.updateMany({
       where: { stripeCheckoutId: checkoutId },
       data: { statut: "ECHOUE" },
     });
+  }
+
+  if (event.type === "charge.refunded") {
+    const paymentIntent =
+      typeof event.data.object.payment_intent === "string" ? event.data.object.payment_intent : null;
+    if (paymentIntent) {
+      await prisma.paiement.updateMany({
+        where: { stripePaymentIntentId: paymentIntent },
+        data: { statut: "REMBOURSE" },
+      });
+    }
   }
 
   return NextResponse.json({ received: true });

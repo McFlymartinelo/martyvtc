@@ -1,12 +1,16 @@
-import { Footer } from "@/components/layout/Footer";
-import { Header } from "@/components/layout/Header";
+import { MobileTabBar } from "@/components/layout/MobileTabBar";
+import { SiteFooter } from "@/components/layout/SiteFooter";
+import { SiteHeader } from "@/components/layout/SiteHeader";
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <Header />
-      <main className="pt-[88px]">{children}</main>
-      <Footer />
+      <SiteHeader />
+      <main id="contenu" className="has-mobile-tabbar md:pb-0">
+        {children}
+      </main>
+      <SiteFooter />
+      <MobileTabBar />
     </>
   );
 }
