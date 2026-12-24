@@ -27,6 +27,11 @@ enum StatutDevis {
   REFUSE
 }
 
+enum TypeFacture {
+  FACTURE
+  AVOIR
+}
+
 enum StatutPaiement {
   EN_ATTENTE
   PAYE
@@ -35,22 +40,24 @@ enum StatutPaiement {
 }
 
 model User {
-  id             String        @id @default(cuid())
-  name           String?
-  email          String?       @unique
-  emailVerified  DateTime?
-  image          String?
-  motDePasseHash String?
-  telephone      String?
-  role           Role          @default(CLIENT)
-  societe        String?
-  notesClient    String?
-  accounts       Account[]
-  sessions       Session[]
-  reservations   Reservation[]
-  devis          Devis[]
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  id                 String        @id @default(cuid())
+  name               String?
+  email              String?       @unique
+  emailVerified      DateTime?
+  image              String?
+  motDePasseHash     String?
+  telephone          String?
+  role               Role          @default(CLIENT)
+  societe            String?
+  notesClient        String?
+  adresseFacturation String?
+  accounts           Account[]
+  sessions           Session[]
+  reservations       Reservation[]
+  devis              Devis[]
+  factures           Facture[]
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 }
 
 model Account {
@@ -88,43 +95,46 @@ model VerificationToken {
 }
 
 model Reservation {
-  id                 String            @id @default(cuid())
-  numero             Int               @unique @default(autoincrement())
-  userId             String
-  user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  depart             String
-  arrivee            String
-  dateHeure          DateTime
-  nombrePassagers    Int
-  commentaire        String?
-  typeCourse         String            @default("ville")
-  zoneDepart         String?
-  zoneArrivee        String?
-  montantEstime      Int?
-  numeroVol          String?
-  terminal           String?
-  heureAtterrissage  String?
-  attenteApresVol    Boolean           @default(false)
-  siegeEnfant        Boolean           @default(false)
-  heuresDisposition  Int?
-  pourAutrui         Boolean           @default(false)
-  passagerNom        String?
-  passagerTelephone  String?
-  kilometres         Int?
-  dureeMinutes       Int?
-  nombreBagages      Int               @default(0)
-  source             String            @default("site")
-  notesInternes      String?
-  statut             StatutReservation @default(EN_ATTENTE)
-  disponibiliteId    String?
-  paiements          Paiement[]
-  devis              Devis?
-  createdAt          DateTime          @default(now())
-  updatedAt          DateTime          @updatedAt
+  id                String            @id @default(cuid())
+  numero            Int               @unique @default(autoincrement())
+  userId            String
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  depart            String
+  arrivee           String
+  dateHeure         DateTime
+  nombrePassagers   Int
+  commentaire       String?
+  typeCourse        String            @default("ville")
+  zoneDepart        String?
+  zoneArrivee       String?
+  montantEstime     Int?
+  numeroVol         String?
+  terminal          String?
+  heureAtterrissage String?
+  attenteApresVol   Boolean           @default(false)
+  siegeEnfant       Boolean           @default(false)
+  heuresDisposition Int?
+  pourAutrui        Boolean           @default(false)
+  passagerNom       String?
+  passagerTelephone String?
+  kilometres        Int?
+  dureeMinutes      Int?
+  nombreBagages     Int               @default(0)
+  source            String            @default("site")
+  notesInternes     String?
+  statut            StatutReservation @default(EN_ATTENTE)
+  disponibiliteId   String?
+  factureId         String?
+  facture           Facture?          @relation(fields: [factureId], references: [id], onDelete: SetNull)
+  paiements         Paiement[]
+  devis             Devis?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 
   @@index([userId])
   @@index([dateHeure])
   @@index([statut])
+  @@index([factureId])
 }
 
 /// Devis client. Référence affichée : D-<annee>-<sequence sur 3 chiffres>.
@@ -175,8 +185,8 @@ model Disponibilite {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  @@index([date])
   @@unique([date, heureDebut, heureFin])
+  @@index([date])
 }
 
 model Paiement {
@@ -192,4 +202,38 @@ model Paiement {
   updatedAt             DateTime       @updatedAt
 
   @@index([reservationId])
+}
+
+/// Facture ou avoir. Numérotation continue par type et par année :
+/// F-<annee>-<0001>, AV-<annee>-<0001>. Une pièce émise ne se modifie ni ne
+/// se supprime : on l'annule par un avoir. Les coordonnées du client et les
+/// lignes sont figées à l'émission. Montants TTC en centimes (négatifs pour un avoir).
+model Facture {
+  id               String        @id @default(cuid())
+  type             TypeFacture   @default(FACTURE)
+  annee            Int
+  sequence         Int
+  userId           String
+  user             User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  clientNom        String
+  clientSociete    String?
+  clientAdresse    String?
+  clientEmail      String?
+  lignes           Json
+  totalCents       Int
+  tvaPourcent      Int
+  emiseLe          DateTime      @default(now())
+  echeance         DateTime
+  mention          String?
+  jeton            String        @unique
+  envoyeLe         DateTime?
+  factureOrigineId String?       @unique
+  factureOrigine   Facture?      @relation("Avoir", fields: [factureOrigineId], references: [id], onDelete: Restrict)
+  avoir            Facture?      @relation("Avoir")
+  reservations     Reservation[]
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@unique([type, annee, sequence])
+  @@index([userId])
 }

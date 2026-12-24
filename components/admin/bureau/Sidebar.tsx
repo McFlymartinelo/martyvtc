@@ -6,7 +6,17 @@ import { signOut } from "next-auth/react";
 
 type Item = { href: string; label: string; exact?: boolean; badge?: number; soon?: boolean };
 
-export function Sidebar({ name, demandes, devisAConvertir = 0 }: { name: string; demandes: number; devisAConvertir?: number }) {
+export function Sidebar({
+  name,
+  demandes,
+  devisAConvertir = 0,
+  aFacturer = 0,
+}: {
+  name: string;
+  demandes: number;
+  devisAConvertir?: number;
+  aFacturer?: number;
+}) {
   const pathname = usePathname();
 
   const groups: { title: string; items: Item[] }[] = [
@@ -24,7 +34,7 @@ export function Sidebar({ name, demandes, devisAConvertir = 0 }: { name: string;
       title: "Commercial",
       items: [
         { href: "/admin/devis", label: "Devis", badge: devisAConvertir },
-        { href: "#", label: "Factures", soon: true },
+        { href: "/admin/factures", label: "Factures", badge: aFacturer },
         { href: "/admin/clients", label: "Clients" },
       ],
     },

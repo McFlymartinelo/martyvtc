@@ -15,14 +15,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     redirect("/connexion?callbackUrl=/admin");
   }
 
-  const [demandes, devisAConvertir] = await Promise.all([
+  const [demandes, devisAConvertir, aFacturer] = await Promise.all([
     prisma.reservation.count({ where: { statut: "EN_ATTENTE" } }).catch(() => 0),
     prisma.devis.count({ where: { statut: "ACCEPTE", reservationId: null } }).catch(() => 0),
+    prisma.reservation.count({ where: { statut: "TERMINEE", factureId: null, montantEstime: { not: null } } }).catch(() => 0),
   ]);
 
   return (
     <div className="bureau">
-      <Sidebar name={session.user.name ?? session.user.email ?? "Admin"} demandes={demandes} devisAConvertir={devisAConvertir} />
+      <Sidebar name={session.user.name ?? session.user.email ?? "Admin"} demandes={demandes} devisAConvertir={devisAConvertir} aFacturer={aFacturer} />
       <main id="contenu" className="b-main">
         {children}
       </main>

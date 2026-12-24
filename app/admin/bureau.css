@@ -1465,6 +1465,49 @@
   }
 }
 
+/* ---- factures ---- */
+.b-checklist {
+  flex-shrink: 0;
+  border: 1px solid var(--b-rule);
+  background: var(--b-paper);
+  max-height: 280px;
+  overflow: auto;
+}
+.b-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--b-rule);
+}
+.b-check-row:last-child {
+  border-bottom: 0;
+}
+.b-check-row input {
+  margin-top: 3px;
+}
+.b-check-row small {
+  display: block;
+  color: var(--b-ink-3);
+  font-size: 13px;
+}
+.b-facture {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+.b-facture .b-doc {
+  max-width: none;
+  margin: 0;
+  padding: 36px 40px 28px;
+}
+@media (max-width: 1100px) {
+  .b-facture {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---- responsive ---- */
 @media (max-width: 1200px) {
   .b-kpis {

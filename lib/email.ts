@@ -216,3 +216,33 @@ export async function notifierReponseDevis(params: {
     ),
   });
 }
+
+export async function envoyerFactureClient(params: {
+  to: string;
+  nom: string;
+  reference: string;
+  avoir: boolean;
+  totalCents: number;
+  resteCents: number;
+  echeanceLabel: string;
+  lien: string;
+}) {
+  const quoi = params.avoir ? "avoir" : "facture";
+  const reglement = params.avoir
+    ? ""
+    : params.resteCents > 0
+      ? `<p style="margin:0 0 16px">Reste à régler : <strong style="color:#c6ff3d">${escapeHtml(formatEuros(params.resteCents))}</strong>, avant le ${escapeHtml(params.echeanceLabel)}.</p>`
+      : `<p style="margin:0 0 16px">Elle est entièrement réglée. Merci.</p>`;
+  await sendOrLog({
+    to: params.to,
+    replyTo: brand.contact.email,
+    subject: `${params.avoir ? "Avoir" : "Facture"} ${params.reference} — ${brand.name}`,
+    html: layout(
+      `Votre ${quoi} ${params.reference}`,
+      `<p style="margin:0 0 12px">Bonjour ${escapeHtml(params.nom)},</p>
+       <p style="margin:0 0 12px">Vous trouverez ci-dessous votre ${quoi} d’un montant de <strong style="color:#f4f1ea">${escapeHtml(formatEuros(Math.abs(params.totalCents)))} TTC</strong>.</p>
+       ${reglement}
+       <p style="margin:0"><a href="${escapeHtml(params.lien)}" style="display:inline-block;background:#c6ff3d;color:#0a0a0a;font-weight:700;padding:12px 18px;border-radius:999px;text-decoration:none">Voir et télécharger</a></p>`,
+    ),
+  });
+}

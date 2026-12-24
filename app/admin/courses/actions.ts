@@ -149,6 +149,8 @@ export async function supprimerCourse(id: string): Promise<ActionResult> {
   if (enLigne > 0) {
     return { ok: false, error: "Un paiement en ligne existe : annulez la course plutôt que de la supprimer." };
   }
+  const facturee = await prisma.reservation.count({ where: { id, factureId: { not: null } } });
+  if (facturee > 0) return { ok: false, error: "Cette course est facturée : elle ne peut plus être supprimée." };
   try {
     await prisma.reservation.delete({ where: { id } });
     rafraichir();

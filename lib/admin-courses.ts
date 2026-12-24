@@ -1,12 +1,14 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { ClientMini, CourseDTO } from "@/lib/admin-courses-shared";
+import { referenceFacture } from "@/lib/factures-shared";
 
 export type { ClientMini, CourseDTO };
 
 const include = {
   user: { select: { id: true, name: true, email: true, telephone: true, societe: true, notesClient: true } },
   paiements: { select: { montant: true, statut: true, mode: true } },
+  facture: { select: { id: true, type: true, annee: true, sequence: true } },
 } satisfies Prisma.ReservationInclude;
 
 type Row = Prisma.ReservationGetPayload<{ include: typeof include }>;
@@ -40,6 +42,7 @@ function toDTO(r: Row): CourseDTO {
     passagerNom: r.passagerNom,
     passagerTelephone: r.passagerTelephone,
     client: r.user,
+    facture: r.facture ? { id: r.facture.id, reference: referenceFacture(r.facture.type, r.facture.annee, r.facture.sequence) } : null,
   };
 }
 

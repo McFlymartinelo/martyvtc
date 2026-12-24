@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zones } from "@/config/tarifs";
 import { estimerDevis, type TypeCourse } from "@/lib/quote";
@@ -256,6 +257,18 @@ function Fiche({ course: c, onChange }: { course: CourseDTO; onChange: (s: Drawe
                 Encaissé : {MODES[m].toLowerCase()}
               </button>
             ))}
+          </div>
+        ) : null}
+
+        {c.facture ? (
+          <Row k="Facture">
+            <Link href={`/admin/factures/${c.facture.id}`}>{c.facture.reference}</Link>
+          </Row>
+        ) : c.statut === "TERMINEE" && c.montant != null ? (
+          <div className="b-actions" style={{ marginTop: 8 }}>
+            <Link className="b-btn line sm" href={`/admin/factures?facturer=${c.id}`}>
+              Facturer cette course
+            </Link>
           </div>
         ) : null}
 

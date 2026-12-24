@@ -28,6 +28,8 @@ export type CourseDTO = {
   passagerNom: string | null;
   passagerTelephone: string | null;
   client: ClientMini;
+  /** Facture qui couvre la course (référence F-AAAA-NNNN), s'il y en a une. */
+  facture: { id: string; reference: string } | null;
 };
 
 export type ClientMini = {

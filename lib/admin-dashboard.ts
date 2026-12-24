@@ -3,6 +3,7 @@ import { SOURCES, TYPES, dureeCourse, nomClient, resteDu, type CourseDTO } from 
 import { ajouterJours, ajouterMois, lundiDe } from "@/lib/admin-agenda";
 import { heureMinuteParis, ymdInZone, zonedLocalToUtc } from "@/lib/dates";
 import { referenceDevis } from "@/lib/devis-shared";
+import { chargerFactures } from "@/lib/factures";
 import { prisma } from "@/lib/prisma";
 
 export type ATraiter = {
@@ -32,6 +33,9 @@ function repartir(courses: CourseDTO[], cle: (c: CourseDTO) => string): Repartit
     .sort((a, b) => b.montant - a.montant)
     .slice(0, 5);
 }
+
+const euros = (cents: number) =>
+  (cents / 100).toLocaleString("fr-FR", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 }) + " €";
 
 export async function getBureauDashboard() {
   const now = new Date();
@@ -116,6 +120,26 @@ export async function getBureauDashboard() {
       texte: `Devis accepté à convertir : ${d.user.name ?? d.user.email ?? "client"}`,
       detail: `${referenceDevis(d.annee, d.sequence)}, ${(d.totalCents / 100).toLocaleString("fr-FR")} €`,
       href: `/admin/devis/${d.id}`,
+    });
+  }
+  const aFacturer = toutesTerminees.filter((c) => !c.facture && c.montant != null);
+  if (aFacturer.length) {
+    aTraiter.push({
+      ton: "laiton",
+      texte: `${aFacturer.length} course${aFacturer.length > 1 ? "s" : ""} terminée${aFacturer.length > 1 ? "s" : ""} à facturer`,
+      detail: `${euros(aFacturer.reduce((s, c) => s + (c.montant ?? 0), 0))} au total`,
+      href: "/admin/factures",
+    });
+  }
+  const enRetard = (
+    await chargerFactures({ type: "FACTURE", avoir: null, echeance: { lt: new Date(now.getTime() - 864e5) } })
+  ).filter((f) => f.etat === "EN_RETARD");
+  for (const f of enRetard) {
+    aTraiter.push({
+      ton: "rouge",
+      texte: `Facture en retard : ${f.reference}, ${f.clientSociete ?? f.clientNom}`,
+      detail: `${euros(f.reste)} à relancer`,
+      href: `/admin/factures/${f.id}`,
     });
   }
   if (creneaux7j === 0) {
