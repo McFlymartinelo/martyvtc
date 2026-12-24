@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marty — passe graphique B (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --asphalt: #111210;
+    --asphalt-2: #1A1B18;
+    --asphalt-3: #24251F;
+    --line: #2E2F2A;
+    --white: #EEECE4;
+    --grey: #9A9890;
+    --grey-2: #6A6963;
+    --lime: #C6FF3D;
+    --sodium: #FF9F2E;
+    --cond: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+    --sans: "Barlow", "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #2B2C27; font-family: var(--sans); color: var(--white); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+
+  .board { width: 1790px; margin: 0 auto; padding: 40px 32px 80px; }
+  .board-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 28px; border-bottom: 1px solid #45463F; padding-bottom: 14px; }
+  .board-head h1 { font-size: 15px; font-weight: 600; }
+  .board-head p { font-size: 12.5px; color: var(--grey); }
+  .frames { display: grid; grid-template-columns: 1280px 390px; gap: 40px; align-items: start; }
+  .frame-label { font-size: 11px; color: var(--grey); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .1em; font-weight: 600; }
+
+  .site { background: var(--asphalt); width: 1280px; overflow: hidden; }
+  .wrap { padding: 0 64px; }
+  .cond { font-family: var(--cond); text-transform: uppercase; }
+
+  /* header */
+  header.top { display: flex; align-items: center; justify-content: space-between; height: 76px; }
+  .logo { font-family: var(--cond); font-weight: 800; font-size: 30px; letter-spacing: .01em; display: flex; align-items: center; gap: 10px; }
+  .logo svg { display: block; }
+  nav.links { display: flex; gap: 36px; font-family: var(--cond); font-size: 17px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--grey); }
+  nav.links span.on { color: var(--white); }
+  .call { display: flex; align-items: center; gap: 16px; }
+  .call .num { font-family: var(--cond); font-size: 22px; font-weight: 700; letter-spacing: .02em; }
+  .call small { display: block; font-size: 11.5px; color: var(--grey); text-align: right; }
+  .dispo { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--white); }
+  .dispo::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--lime); }
+
+  /* hero */
+  .hero { position: relative; padding-top: 40px; height: 640px; }
+  .hero h2 { font-family: var(--cond); text-transform: uppercase; font-weight: 800; font-size: 128px; line-height: .86; letter-spacing: -0.01em; position: relative; z-index: 2; }
+  .hero h2 .g { color: var(--grey-2); }
+  .hero .sub { position: absolute; left: 64px; bottom: 150px; max-width: 400px; font-size: 18px; line-height: 1.5; color: #C9C7BF; z-index: 2; }
+  .route-svg { position: absolute; right: -90px; top: 0; z-index: 1; }
+
+  /* barre de réservation */
+  .bookbar { position: relative; z-index: 3; margin: -96px 64px 0; background: var(--white); color: var(--asphalt); display: grid; grid-template-columns: 1.3fr 1.3fr .9fr .7fr .55fr 1fr 190px; height: 92px; }
+  .bookbar > div { padding: 18px 20px; border-right: 1px solid #CFCDC4; }
+  .bookbar label { display: block; font-family: var(--cond); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #6A6963; }
+  .bookbar .v { font-size: 20px; font-weight: 600; margin-top: 6px; white-space: nowrap; }
+  .bookbar .v em { font-style: normal; font-weight: 400; color: #6A6963; font-size: 15px; margin-left: 4px; }
+  .bookbar .pr { background: #E2E0D7; }
+  .bookbar .pr .v { font-family: var(--cond); font-size: 36px; font-weight: 700; margin-top: 0; line-height: 1; }
+  .bookbar button { border: 0; background: var(--lime); color: var(--asphalt); font-family: var(--cond); font-size: 22px; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; cursor: pointer; }
+  .bookbar-note { margin: 12px 64px 0; display: flex; gap: 28px; font-size: 13px; color: var(--grey); }
+
+  /* réseau des tarifs */
+  .net { display: grid; grid-template-columns: 360px 1fr; gap: 40px; padding-top: 110px; padding-bottom: 90px; }
+  h3.sec { font-family: var(--cond); text-transform: uppercase; font-weight: 800; font-size: 64px; line-height: .9; }
+  .net p.d { margin-top: 20px; color: #C9C7BF; font-size: 16px; line-height: 1.55; }
+  .legend-n { margin-top: 28px; font-size: 13px; color: var(--grey); display: grid; gap: 10px; }
+  .legend-n span { display: flex; align-items: center; gap: 10px; }
+  .legend-n i { width: 26px; height: 0; border-top: 4px solid var(--lime); }
+  .legend-n i.s { border-top-color: var(--sodium); border-top-style: dashed; border-top-width: 3px; }
+
+  /* chauffeur */
+  .driver { display: grid; grid-template-columns: 440px 1fr; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .photo { height: 520px; background: repeating-linear-gradient(135deg, #1C1D19 0 14px, #20211C 14px 28px); display: flex; align-items: flex-end; padding: 22px; font-size: 12.5px; color: var(--grey-2); border-right: 1px solid var(--line); }
+  .driver-body { padding: 64px; }
+  .driver-body blockquote { font-family: var(--cond); font-weight: 600; font-size: 46px; line-height: 1.02; text-transform: uppercase; max-width: 640px; }
+  .driver-body blockquote span { color: var(--lime); }
+  .driver-body .sig { margin-top: 22px; color: var(--grey); font-size: 15px; }
+  .specs { margin-top: 48px; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); }
+  .specs div { padding: 18px 18px 0 0; }
+  .specs div + div { padding-left: 18px; border-left: 1px solid var(--line); }
+  .specs b { display: block; font-family: var(--cond); font-size: 40px; font-weight: 700; line-height: 1; }
+  .specs small { color: var(--grey); font-size: 13.5px; line-height: 1.4; display: block; margin-top: 6px; }
+
+  /* avis */
+  .rev { padding-top: 80px; padding-bottom: 80px; display: grid; grid-template-columns: 360px 1fr; gap: 40px; }
+  .rev-list { display: grid; gap: 0; }
+  .rev-item { display: grid; grid-template-columns: 1fr 200px; gap: 40px; padding: 24px 0; border-top: 1px solid var(--line); }
+  .rev-item p { font-size: 20px; line-height: 1.45; color: var(--white); }
+  .rev-item div { font-size: 13.5px; color: var(--grey); line-height: 1.5; }
+  .rev-item div b { color: var(--white); font-weight: 600; display: block; }
+
+  .cta { background: var(--lime); color: var(--asphalt); display: flex; justify-content: space-between; align-items: center; padding: 44px 64px; }
+  .cta h4 { font-family: var(--cond); text-transform: uppercase; font-weight: 800; font-size: 72px; line-height: .9; }
+  .cta .r { text-align: right; }
+  .cta .r b { font-family: var(--cond); font-size: 44px; font-weight: 800; display: block; }
+  .cta .r span { font-size: 14px; }
+  footer { padding: 26px 64px; display: flex; justify-content: space-between; font-size: 13px; color: var(--grey-2); }
+
+  /* mobile */
+  .ph { width: 390px; background: var(--asphalt); border: 1px solid #45463F; overflow: hidden; }
+  .m-top { height: 58px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; border-bottom: 1px solid var(--line); }
+  .m-top .logo { font-size: 24px; }
+  .m-back { font-family: var(--cond); font-size: 15px; font-weight: 600; text-transform: uppercase; color: var(--grey); letter-spacing: .04em; }
+  .m-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 14px 18px 0; }
+  .m-steps i { height: 3px; background: var(--asphalt-3); }
+  .m-steps i.on { background: var(--lime); }
+  .m-steps-l { display: flex; justify-content: space-between; padding: 8px 18px 0; font-family: var(--cond); text-transform: uppercase; font-size: 13px; font-weight: 600; color: var(--grey-2); letter-spacing: .05em; }
+  .m-steps-l span.on { color: var(--white); }
+  .m-trip { margin: 18px 18px 0; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .m-trip b { font-family: var(--cond); font-size: 26px; font-weight: 700; text-transform: uppercase; }
+  .m-trip span { font-size: 13px; color: var(--grey); display: block; }
+  .m-trip .p { font-family: var(--cond); font-size: 30px; font-weight: 700; }
+  .m-h { padding: 22px 18px 10px; font-family: var(--cond); font-size: 34px; font-weight: 800; text-transform: uppercase; line-height: .95; }
+  .days { display: flex; gap: 6px; padding: 0 18px; }
+  .day { flex: 1; text-align: center; padding: 10px 0; border: 1px solid var(--line); }
+  .day small { display: block; font-size: 11px; color: var(--grey); text-transform: uppercase; letter-spacing: .06em; }
+  .day b { font-family: var(--cond); font-size: 24px; font-weight: 700; }
+  .day.on { background: var(--white); color: var(--asphalt); border-color: var(--white); }
+  .day.on small { color: #6A6963; }
+  .day.off { opacity: .35; }
+  .slots { padding: 18px 18px 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .slot { font-family: var(--cond); font-size: 26px; font-weight: 700; text-align: center; padding: 12px 0; border: 1px solid var(--line); }
+  .slot.on { border-color: var(--lime); color: var(--lime); box-shadow: inset 0 0 0 1px var(--lime); }
+  .slot.x { color: var(--grey-2); text-decoration: line-through; border-style: dashed; }
+  .m-info { margin: 18px 18px 0; font-size: 13.5px; color: var(--grey); line-height: 1.5; padding-left: 12px; border-left: 2px solid var(--sodium); }
+  .m-foot { margin-top: 24px; padding: 14px 18px 26px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
+  .m-foot .t small { display: block; font-size: 12px; color: var(--grey); }
+  .m-foot .t b { font-family: var(--cond); font-size: 28px; font-weight: 700; }
+  .m-foot button { border: 0; background: var(--lime); color: var(--asphalt); height: 54px; padding: 0 26px; font-family: var(--cond); font-size: 20px; font-weight: 800; text-transform: uppercase; }
+
+  .legend { margin-top: 56px; display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 40px; }
+  .legend h6 { font-size: 11px; font-weight: 600; color: var(--grey); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 14px; }
+  .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .sw { height: 76px; border: 1px solid rgba(255,255,255,.12); display: flex; align-items: flex-end; padding: 8px; font-size: 11px; }
+  .t-a { font-family: var(--cond); font-weight: 800; font-size: 46px; text-transform: uppercase; line-height: .95; }
+  .t-b { font-size: 16px; color: #C9C7BF; margin-top: 8px; }
+  .rules li { list-style: none; font-size: 14px; line-height: 1.5; padding: 7px 0; border-top: 1px solid #45463F; color: #C9C7BF; }
+  .rules li b { color: var(--white); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="board-head">
+    <h1>Marty · passe graphique, proposition B « la route de nuit »</h1>
+    <p>maquette statique · décembre 2026 · prix tirés de config/tarifs.ts · photo à fournir</p>
+  </div>
+
+  <div class="frames">
+    <div>
+      <div class="frame-label">Accueil · 1280</div>
+      <div class="site">
+        <header class="top wrap">
+          <div class="logo">
+            <svg width="26" height="26" viewBox="0 0 26 26"><path d="M3 23V5l10 11L23 5v18" fill="none" stroke="#C6FF3D" stroke-width="4" stroke-linejoin="miter"/></svg>
+            MARTY
+          </div>
+          <nav class="links"><span class="on">Réserver</span><span>Tarifs</span><span>Aéroports</span><span>Le chauffeur</span></nav>
+          <div class="call">
+            <div><span class="num">06 00 00 00 00</span><small><span class="dispo">Disponible ce soir</span></small></div>
+          </div>
+        </header>
+
+        <section class="hero wrap">
+          <svg class="route-svg" width="760" height="640" viewBox="0 0 760 640" aria-hidden="true">
+            <!-- tracé : Paris 8e → périph → A1 → CDG -->
+            <g fill="none" stroke-linecap="square">
+              <path d="M110 560 L230 560 L330 460 L330 300 L470 160 L700 160" stroke="#2E2F2A" stroke-width="22"/>
+              <path d="M110 560 L230 560 L330 460 L330 300 L470 160 L700 160" stroke="#C6FF3D" stroke-width="5"/>
+              <path d="M330 300 L330 120" stroke="#2E2F2A" stroke-width="22"/>
+              <path d="M470 160 L560 70" stroke="#2E2F2A" stroke-width="22"/>
+            </g>
+            <g font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="700" fill="#EEECE4">
+              <circle cx="110" cy="560" r="10" fill="#111210" stroke="#EEECE4" stroke-width="4"/>
+              <text x="82" y="600" font-size="22">PARIS 8E</text>
+              <text x="82" y="622" font-size="15" fill="#9A9890" font-weight="500">06:15 · prise en charge</text>
+              <rect x="690" y="150" width="20" height="20" fill="#C6FF3D"/>
+              <text x="600" y="128" font-size="22">CDG · T2E</text>
+              <text x="600" y="206" font-size="15" fill="#9A9890" font-weight="500">07:00 · dépose</text>
+              <g transform="translate(346 384)"><rect width="46" height="28" fill="#EEECE4"/><text x="23" y="21" text-anchor="middle" fill="#111210" font-size="19">A1</text></g>
+              <text x="250" y="520" font-size="15" fill="#9A9890" font-weight="500">périph. nord</text>
+              <g transform="translate(490 176)"><text font-size="15" fill="#FF9F2E" font-weight="600">KM 23</text></g>
+            </g>
+          </svg>
+          <h2>Paris → CDG.<br>45 minutes.<br><span class="g">65 euros.</span></h2>
+          <p class="sub">Le prix est fixé avant de monter. Même à 6 h, même en grève, même s’il pleut. Un chauffeur, une berline, votre nom sur le panneau.</p>
+        </section>
+
+        <div class="bookbar">
+          <div><label>Départ</label><div class="v">Paris <em>8e</em></div></div>
+          <div><label>Arrivée</label><div class="v">Roissy-CDG <em>T2E</em></div></div>
+          <div><label>Date</label><div class="v">ven. 8 janv.</div></div>
+          <div><label>Heure</label><div class="v">06:15</div></div>
+          <div><label>Pers.</label><div class="v">2</div></div>
+          <div class="pr"><label>Prix fixe</label><div class="v">65 €</div></div>
+          <button>Réserver →</button>
+        </div>
+        <div class="bookbar-note"><span>Acompte 30 % en ligne, solde à bord</span><span>Annulation gratuite jusqu’à 4 h avant</span><span>Nuit 22 h – 6 h : +15 %</span></div>
+
+        <section class="net wrap">
+          <div>
+            <h3 class="sec">Tout part<br>de Paris.</h3>
+            <p class="d">Cinq zones, une grille fixe. Le prix ne bouge pas avec la demande, seulement avec la distance.</p>
+            <div class="legend-n">
+              <span><i></i>Prix fixe, zone à zone</span>
+              <span><i class="s"></i>Mise à disposition, à l’heure</span>
+            </div>
+          </div>
+          <svg width="776" height="380" viewBox="0 0 776 380" aria-label="Plan des tarifs">
+            <g fill="none" stroke-width="5" stroke-linecap="square">
+              <path d="M300 220 L420 220 L520 120 L700 120" stroke="#C6FF3D"/>
+              <path d="M300 220 L300 330 L560 330" stroke="#C6FF3D"/>
+              <path d="M300 220 L200 120 L40 120" stroke="#C6FF3D"/>
+              <path d="M300 220 L150 220 L80 290" stroke="#5E5F57"/>
+              <path d="M300 220 L300 40" stroke="#FF9F2E" stroke-dasharray="10 8" stroke-width="3"/>
+            </g>
+            <g font-family="Barlow Condensed, Arial Narrow, sans-serif" fill="#EEECE4">
+              <circle cx="300" cy="220" r="22" fill="#111210" stroke="#EEECE4" stroke-width="5"/>
+              <text x="300" y="227" text-anchor="middle" font-size="18" font-weight="800">P</text>
+              <text x="332" y="208" font-size="20" font-weight="700">PARIS</text><text x="332" y="252" font-size="15" fill="#9A9890">intra-muros · 35 €</text>
+
+              <rect x="690" y="110" width="20" height="20" fill="#C6FF3D"/>
+              <text x="700" y="96" text-anchor="end" font-size="26" font-weight="800">CDG</text>
+              <text x="700" y="160" text-anchor="end" font-size="34" font-weight="700">65 €</text>
+              <text x="700" y="182" text-anchor="end" font-size="14" fill="#9A9890">45 min · suivi de vol</text>
+
+              <rect x="550" y="320" width="20" height="20" fill="#C6FF3D"/>
+              <text x="590" y="326" font-size="26" font-weight="800">ORLY</text>
+              <text x="590" y="356" font-size="20" font-weight="700">55 €<tspan fill="#9A9890" font-size="14" font-weight="500"> · 35 min</tspan></text>
+
+              <rect x="30" y="110" width="20" height="20" fill="#C6FF3D"/>
+              <text x="40" y="96" font-size="26" font-weight="800">BEAUVAIS</text>
+              <text x="40" y="160" font-size="34" font-weight="700">120 €</text>
+              <text x="40" y="182" font-size="14" fill="#9A9890">1 h 20</text>
+
+              <circle cx="80" cy="290" r="8" fill="#111210" stroke="#5E5F57" stroke-width="4"/>
+              <text x="100" y="316" font-size="20" font-weight="700">BANLIEUE<tspan fill="#9A9890" font-size="15" font-weight="500"> · 42 €</tspan></text>
+
+              <text x="314" y="46" font-size="20" font-weight="700" fill="#FF9F2E">À DISPOSITION</text>
+              <text x="314" y="68" font-size="15" fill="#9A9890">70 € / h · 3 h minimum</text>
+            </g>
+          </svg>
+        </section>
+
+        <section class="driver">
+          <div class="photo">Photo de Marty au volant, de jour, sans retouche.<br>Format 4:5, à fournir.</div>
+          <div class="driver-body">
+            <blockquote>« Je pars en avance. <span>Vous n’attendez pas.</span> Le reste, c’est du silence et une voiture propre. »</blockquote>
+            <p class="sig">Marty, chauffeur VTC indépendant à Paris · carte professionnelle n° à compléter</p>
+            <div class="specs">
+              <div><b>3</b><small>passagers à l’arrière</small></div>
+              <div><b>3</b><small>grandes valises</small></div>
+              <div><b>45 min</b><small>d’attente offertes après l’atterrissage</small></div>
+              <div><b>USB-C</b><small>chargeurs, eau, climatisation</small></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="rev wrap">
+          <h3 class="sec">Ils<br>reviennent.</h3>
+          <div class="rev-list">
+            <div class="rev-item"><p>« Ponctuel à la minute, voiture impeccable, zéro blabla. C’est exactement ce que je cherche. »</p><div><b>Camille R.</b>CDG → Paris 8e<br>octobre 2026</div></div>
+            <div class="rev-item"><p>« J’ai arrêté les plateformes après deux courses avec lui. Simple, humain, tarif clair. »</p><div><b>Julien M.</b>Soirée d’entreprise</div></div>
+            <div class="rev-item"><p>« Mise à disposition toute une journée client. Discret, toujours là au bon moment. »</p><div><b>Sofia K.</b>À la journée</div></div>
+          </div>
+        </section>
+
+        <section class="cta">
+          <h4>Demain matin,<br>vous partez à quelle heure ?</h4>
+          <div class="r"><b>06 00 00 00 00</b><span>ou réservez en ligne en deux minutes</span></div>
+        </section>
+        <footer><span>Marty VTC · chauffeur indépendant · Paris & Île-de-France</span><span>CGV · Mentions légales · Confidentialité</span></footer>
+      </div>
+    </div>
+
+    <div>
+      <div class="frame-label">Réservation mobile, étape 2 · 390</div>
+      <div class="ph">
+        <div class="m-top"><span class="m-back">← Trajet</span><div class="logo"><svg width="20" height="20" viewBox="0 0 26 26"><path d="M3 23V5l10 11L23 5v18" fill="none" stroke="#C6FF3D" stroke-width="4.5"/></svg>MARTY</div><span class="m-back">Aide</span></div>
+        <div class="m-steps"><i class="on"></i><i class="on"></i><i></i></div>
+        <div class="m-steps-l"><span>Trajet</span><span class="on">Créneau</span><span>Paiement</span></div>
+        <div class="m-trip"><div><b>Paris → CDG</b><span>2 pers. · T2E</span></div><div class="p">65 €</div></div>
+        <div class="m-h">Quel jour,<br>quelle heure ?</div>
+        <div class="days">
+          <div class="day"><small>jeu.</small><b>7</b></div>
+          <div class="day on"><small>ven.</small><b>8</b></div>
+          <div class="day"><small>sam.</small><b>9</b></div>
+          <div class="day off"><small>dim.</small><b>10</b></div>
+          <div class="day"><small>lun.</small><b>11</b></div>
+        </div>
+        <div class="slots">
+          <div class="slot x">05:30</div><div class="slot">05:45</div><div class="slot">06:00</div>
+          <div class="slot on">06:15</div><div class="slot">06:30</div><div class="slot x">06:45</div>
+          <div class="slot">07:00</div><div class="slot">07:15</div><div class="slot">07:30</div>
+        </div>
+        <div class="m-info">Départ avant 6 h : supplément nuit de 15 %. À 06:15, le prix reste 65 €.</div>
+        <div class="m-foot"><div class="t"><small>Acompte aujourd’hui</small><b>19,50 €</b></div><button>Continuer →</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div>
+      <h6>Couleurs</h6>
+      <div class="swatches">
+        <div class="sw" style="background:#111210">111210 bitume</div>
+        <div class="sw" style="background:#24251F">24251F voie</div>
+        <div class="sw" style="background:#EEECE4;color:#111">EEECE4 marquage</div>
+        <div class="sw" style="background:#C6FF3D;color:#111">C6FF3D tracé</div>
+        <div class="sw" style="background:#FF9F2E;color:#111">FF9F2E sodium</div>
+      </div>
+    </div>
+    <div>
+      <h6>Typographie</h6>
+      <p class="t-a">Barlow Condensed 800</p>
+      <p class="t-b">Barlow 400 / 600 pour le texte. Une seule famille, dessinée d’après la signalisation routière.</p>
+    </div>
+    <div>
+      <h6>Règles</h6>
+      <ul class="rules">
+        <li><b>Le lime, c’est le trajet.</b> Le tracé, le bouton d’action, le créneau choisi. Rien d’autre.</li>
+        <li><b>Le titre est une information.</b> Un trajet, une durée, un prix. Pas de promesse.</li>
+        <li><b>Angles droits partout.</b> Aucun arrondi, aucune ombre, aucun dégradé. Un vrai visage à la place des icônes.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</body>
+</html>
