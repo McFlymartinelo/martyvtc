@@ -237,3 +237,85 @@ model Facture {
   @@unique([type, annee, sequence])
   @@index([userId])
 }
+
+// ---------------------------------------------------------------------------
+// L'entreprise : dépenses, véhicule, documents professionnels
+// ---------------------------------------------------------------------------
+
+model Depense {
+  id             String        @id @default(cuid())
+  date           DateTime
+  categorie      String // voir lib/depenses-shared.ts (CATEGORIES)
+  libelle        String
+  fournisseur    String?
+  montantCents   Int // TTC
+  tvaPourcent    Float         @default(20)
+  modePaiement   String        @default("carte")
+  // plein de carburant : relevé du compteur et litres (consommation)
+  kilometrage    Int?
+  litres         Float?
+  vehiculeId     String?
+  vehicule       Vehicule?     @relation(fields: [vehiculeId], references: [id], onDelete: SetNull)
+  justificatifId String?       @unique
+  justificatif   Justificatif? @relation(fields: [justificatifId], references: [id], onDelete: SetNull)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([date])
+}
+
+model Vehicule {
+  id                  String        @id @default(cuid())
+  modele              String
+  immatriculation     String
+  couleur             String?
+  places              Int           @default(4)
+  energie             String?
+  miseEnCirculation   DateTime?
+  kmProchaineRevision Int?
+  actif               Boolean       @default(true)
+  releves             ReleveKm[]
+  depenses            Depense[]
+  documents           DocumentPro[]
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+}
+
+model ReleveKm {
+  id         String   @id @default(cuid())
+  vehiculeId String
+  vehicule   Vehicule @relation(fields: [vehiculeId], references: [id], onDelete: Cascade)
+  date       DateTime @default(now())
+  km         Int
+  createdAt  DateTime @default(now())
+
+  @@index([vehiculeId, date])
+}
+
+model DocumentPro {
+  id             String        @id @default(cuid())
+  nom            String
+  reference      String?
+  echeance       DateTime?
+  notes          String?
+  vehiculeId     String?
+  vehicule       Vehicule?     @relation(fields: [vehiculeId], references: [id], onDelete: SetNull)
+  justificatifId String?       @unique
+  justificatif   Justificatif? @relation(fields: [justificatifId], references: [id], onDelete: SetNull)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([echeance])
+}
+
+/// Fichier joint (photo de ticket, PDF). Stocké en base : volumes faibles pour un chauffeur seul.
+model Justificatif {
+  id        String       @id @default(cuid())
+  nom       String
+  type      String
+  taille    Int
+  contenu   Bytes
+  depense   Depense?
+  document  DocumentPro?
+  createdAt DateTime     @default(now())
+}

@@ -11,11 +11,13 @@ export function Sidebar({
   demandes,
   devisAConvertir = 0,
   aFacturer = 0,
+  documentsAEcheance = 0,
 }: {
   name: string;
   demandes: number;
   devisAConvertir?: number;
   aFacturer?: number;
+  documentsAEcheance?: number;
 }) {
   const pathname = usePathname();
 
@@ -41,8 +43,8 @@ export function Sidebar({
     {
       title: "L’entreprise",
       items: [
-        { href: "#", label: "Dépenses", soon: true },
-        { href: "#", label: "Véhicule", soon: true },
+        { href: "/admin/depenses", label: "Dépenses" },
+        { href: "/admin/vehicule", label: "Véhicule", badge: documentsAEcheance },
         { href: "#", label: "Réglages", soon: true },
       ],
     },

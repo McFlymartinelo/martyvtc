@@ -3,6 +3,7 @@ import { SOURCES, TYPES, dureeCourse, nomClient, resteDu, type CourseDTO } from 
 import { ajouterJours, ajouterMois, lundiDe } from "@/lib/admin-agenda";
 import { heureMinuteParis, ymdInZone, zonedLocalToUtc } from "@/lib/dates";
 import { referenceDevis } from "@/lib/devis-shared";
+import { ALERTE_REVISION_KM, chargerDocuments, chargerVehicule, etatDocument, prochaineRevision } from "@/lib/depenses";
 import { chargerFactures } from "@/lib/factures";
 import { prisma } from "@/lib/prisma";
 
@@ -134,6 +135,26 @@ export async function getBureauDashboard() {
   const enRetard = (
     await chargerFactures({ type: "FACTURE", avoir: null, echeance: { lt: new Date(now.getTime() - 864e5) } })
   ).filter((f) => f.etat === "EN_RETARD");
+  const [documents, vehicule] = await Promise.all([chargerDocuments(), chargerVehicule()]);
+  for (const d of documents) {
+    const e = etatDocument(d.echeance, now);
+    if (!e.alerte || e.jours == null) continue;
+    aTraiter.push({
+      ton: e.alerte,
+      texte: e.jours < 0 ? `${d.nom} : expiré` : `${d.nom} : expire dans ${e.jours} jour${e.jours > 1 ? "s" : ""}`,
+      detail: e.jours < 0 ? "à renouveler sans attendre" : "à renouveler",
+      href: "/admin/vehicule",
+    });
+  }
+  const rev = vehicule ? prochaineRevision(vehicule, now) : null;
+  if (rev && rev.reste <= ALERTE_REVISION_KM) {
+    aTraiter.push({
+      ton: rev.reste <= 0 ? "rouge" : "laiton",
+      texte: rev.reste <= 0 ? `Révision dépassée de ${(-rev.reste).toLocaleString("fr-FR")} km` : `Révision dans ${rev.reste.toLocaleString("fr-FR")} km`,
+      detail: vehicule ? `${vehicule.modele}, prendre rendez-vous au garage` : undefined,
+      href: "/admin/vehicule",
+    });
+  }
   for (const f of enRetard) {
     aTraiter.push({
       ton: "rouge",
