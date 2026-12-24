@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { AdminMobileTabs } from "@/components/admin/AdminNav";
-import { AdminTopBar } from "@/components/admin/AdminTopBar";
+import { Sidebar } from "@/components/admin/bureau/Sidebar";
+import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = {
-  title: "Administration",
+  title: "Le bureau",
   robots: { index: false, follow: false },
 };
 
@@ -15,13 +15,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     redirect("/connexion?callbackUrl=/admin");
   }
 
+  const [demandes, devisAConvertir] = await Promise.all([
+    prisma.reservation.count({ where: { statut: "EN_ATTENTE" } }).catch(() => 0),
+    prisma.devis.count({ where: { statut: "ACCEPTE", reservationId: null } }).catch(() => 0),
+  ]);
+
   return (
-    <div className="min-h-svh">
-      <AdminTopBar name={session.user.name ?? "Admin"} email={session.user.email ?? ""} />
-      <main id="contenu" className="site-wrap pb-24 pt-6 md:pb-10">
+    <div className="bureau">
+      <Sidebar name={session.user.name ?? session.user.email ?? "Admin"} demandes={demandes} devisAConvertir={devisAConvertir} />
+      <main id="contenu" className="b-main">
         {children}
       </main>
-      <AdminMobileTabs />
     </div>
   );
 }

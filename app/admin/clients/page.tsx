@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHead } from "@/components/admin/bureau/Sidebar";
 import Link from "next/link";
 import { Mail, Phone, Search, Users } from "lucide-react";
 import { Badge, Card, EmptyState } from "@/src/aura/react";
@@ -51,7 +52,9 @@ export default async function AdminClientsPage({
   const totalRegle = paiementsPayes._sum.montant ?? 0;
 
   return (
-    <div>
+    <>
+      <PageHead title={<>Les <i>clients</i></>} />
+    <div className="b-page">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="eyebrow">Admin</p>
@@ -118,7 +121,7 @@ export default async function AdminClientsPage({
                     .reduce((paymentSum, paiement) => paymentSum + paiement.montant, 0),
                 0,
               );
-              const initiales = (client.name ?? client.email)
+              const initiales = (client.name ?? client.email ?? "?")
                 .split(" ")
                 .map((part) => part[0])
                 .join("")
@@ -168,5 +171,6 @@ export default async function AdminClientsPage({
         )}
       </div>
     </div>
+    </>
   );
 }

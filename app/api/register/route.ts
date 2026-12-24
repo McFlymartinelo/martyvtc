@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     throw error;
   }
 
-  envoyerBienvenue({ to: user.email, nom: user.name ?? "client" }).catch((error) => {
+  if (user.email) envoyerBienvenue({ to: user.email, nom: user.name ?? "client" }).catch((error) => {
     console.error("[register] e-mail de bienvenue non envoyé", error);
   });
 
