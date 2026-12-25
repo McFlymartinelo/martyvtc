@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marty — le bureau (maquette admin, passe C)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --green: #173A2E; --green-2: #1F4A3B; --green-line: #2F5C4C; --green-soft: #DCE5DD;
+    --cream: #F3EDE0; --cream-2: #E9E1D0; --paper: #FBF8F1;
+    --ink: #1B1B18; --ink-2: #4A4740; --ink-3: #7A756A;
+    --rule: #D3C9B4; --brass: #B08A4A; --brass-soft: #EFE3CB; --red: #A8322A; --red-soft: #F2DAD5;
+    --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { background: var(--cream); font-family: var(--serif); color: var(--ink); -webkit-font-smoothing: antialiased; font-size: 15px; }
+  .sc { font-variant-caps: all-small-caps; letter-spacing: .06em; }
+  .lin, table, input, select, .num { font-variant-numeric: lining-nums tabular-nums; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  a { color: inherit; }
+
+  /* layout */
+  .app { display: grid; grid-template-columns: 236px 1fr; min-height: 100vh; }
+  aside.side { background: var(--green); color: var(--cream); position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 22px 0 18px; }
+  .wm { display: inline-flex; align-items: center; gap: 10px; padding: 0 22px; }
+  .wm b { font-style: italic; font-weight: 600; font-size: 28px; letter-spacing: -0.02em; font-variation-settings: "opsz" 60; }
+  .wm small { font-size: 13px; color: #A9B8AD; font-style: italic; }
+  .crest { width: 30px; height: 30px; border: 1.5px solid currentColor; border-radius: 50% 50% 4px 4px; display: inline-grid; place-items: center; font-style: italic; font-size: 17px; font-weight: 600; }
+  nav.menu { margin-top: 26px; display: flex; flex-direction: column; }
+  nav.menu h6 { font-size: 12.5px; color: #D9C08E; font-weight: 600; padding: 16px 22px 6px; }
+  nav.menu a { display: flex; align-items: center; justify-content: space-between; padding: 8px 22px; font-size: 16px; color: #DCE3DC; text-decoration: none; border-left: 3px solid transparent; }
+  nav.menu a:hover { background: var(--green-2); }
+  nav.menu a.on { background: var(--green-2); color: #fff; border-left-color: #D9C08E; }
+  nav.menu a .badge { font-size: 12px; background: #D9C08E; color: var(--green); border-radius: 10px; padding: 0 7px; font-weight: 600; }
+  .side-foot { margin-top: auto; padding: 14px 22px 0; border-top: 1px solid var(--green-line); font-size: 13px; color: #A9B8AD; line-height: 1.6; }
+  .side-foot button { background: none; border: 0; color: #D9C08E; text-decoration: underline; cursor: pointer; font-size: 13px; padding: 0; }
+
+  main { min-width: 0; }
+  .topbar { height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 0 36px; border-bottom: 1px solid var(--rule); background: var(--cream); position: sticky; top: 0; z-index: 500; }
+  .topbar h1 { font-size: 26px; font-weight: 500; letter-spacing: -0.015em; font-variation-settings: "opsz" 48; }
+  .topbar h1 i { color: var(--green); font-weight: 400; }
+  .topbar .r { display: flex; gap: 12px; align-items: center; }
+  .search { height: 38px; width: 260px; border: 1px solid var(--rule); background: var(--paper); padding: 0 12px; border-radius: 2px; }
+  .page { padding: 28px 36px 60px; }
+
+  /* buttons */
+  .btn { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; background: var(--green); color: var(--cream); border: 0; border-radius: 2px; cursor: pointer; font-weight: 500; font-size: 15px; text-decoration: none; white-space: nowrap; }
+  .btn:hover { background: var(--green-2); }
+  .btn-line { background: transparent; color: var(--green); box-shadow: inset 0 0 0 1px var(--green); }
+  .btn-line:hover { background: var(--green-soft); }
+  .btn-ghost { background: transparent; color: var(--ink-2); }
+  .btn-ghost:hover { background: var(--cream-2); }
+  .btn-sm { height: 30px; padding: 0 11px; font-size: 14px; }
+  .btn-danger { background: transparent; color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
+
+  /* cards */
+  .card { background: var(--paper); border: 1px solid var(--rule); }
+  .card-h { display: flex; justify-content: space-between; align-items: baseline; padding: 16px 20px 12px; border-bottom: 1px solid var(--rule); }
+  .card-h h3 { font-size: 19px; font-weight: 600; font-style: italic; }
+  .card-h small { color: var(--ink-3); font-size: 13.5px; }
+  .card-b { padding: 16px 20px; }
+  .grid { display: grid; gap: 20px; }
+  .g4 { grid-template-columns: repeat(4, 1fr); } .g3 { grid-template-columns: repeat(3, 1fr); } .g2 { grid-template-columns: 1fr 1fr; }
+  .g-main { grid-template-columns: 1.6fr 1fr; }
+
+  .kpi { padding: 18px 20px; }
+  .kpi span { font-size: 13.5px; color: var(--ink-3); }
+  .kpi b { display: block; margin-top: 6px; font-size: 34px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: lining-nums; line-height: 1; }
+  .kpi small { display: block; margin-top: 8px; font-size: 13.5px; color: var(--ink-2); }
+  .up { color: var(--green); } .down { color: var(--red); }
+
+  /* tables */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 600; font-size: 12.5px; color: var(--ink-3); font-variant-caps: all-small-caps; letter-spacing: .06em; padding: 10px 12px; border-bottom: 1px solid var(--ink); white-space: nowrap; }
+  td { padding: 11px 12px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+  tr.click { cursor: pointer; } tr.click:hover td { background: var(--cream); }
+  td.r, th.r { text-align: right; }
+  td small { display: block; color: var(--ink-3); font-size: 13px; }
+
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 2px 9px; border-radius: 10px; white-space: nowrap; }
+  .chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .c-demande { background: var(--brass-soft); color: #7A5C26; }
+  .c-confirmee { background: var(--green-soft); color: var(--green); }
+  .c-terminee { background: var(--cream-2); color: var(--ink-2); }
+  .c-annulee { background: var(--red-soft); color: var(--red); }
+  .c-encours { background: var(--green); color: var(--cream); }
+  .tag { display: inline-block; font-size: 12.5px; padding: 1px 8px; border: 1px solid var(--rule); border-radius: 2px; color: var(--ink-2); margin-right: 4px; }
+
+  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+  .seg { display: inline-flex; border: 1px solid var(--rule); background: var(--paper); border-radius: 2px; }
+  .seg button { border: 0; background: none; padding: 7px 13px; cursor: pointer; font-size: 14px; color: var(--ink-2); }
+  .seg button.on { background: var(--green); color: var(--cream); }
+  .spacer { flex: 1; }
+
+  /* forms */
+  .f { display: flex; flex-direction: column; gap: 5px; }
+  .f label { font-size: 13.5px; color: var(--ink-3); }
+  .f input, .f select, .f textarea { height: 38px; border: 1px solid var(--rule); background: #fff; padding: 0 10px; border-radius: 2px; }
+  .f textarea { height: 76px; padding: 8px 10px; resize: vertical; }
+  .f input:focus, .f select:focus, .f textarea:focus { outline: 2px solid var(--green); outline-offset: -1px; }
+  .fg { display: grid; gap: 14px; }
+  .fg2 { grid-template-columns: 1fr 1fr; } .fg3 { grid-template-columns: 1fr 1fr 1fr; }
+  .check { display: inline-flex; align-items: center; gap: 8px; font-size: 14.5px; cursor: pointer; }
+  .check input { accent-color: var(--green); width: 16px; height: 16px; }
+
+  /* drawer & modal */
+  .scrim { position: fixed; inset: 0; background: rgba(27,27,24,.35); z-index: 1000; display: none; }
+  .scrim.on { display: block; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 520px; background: var(--paper); border-left: 1px solid var(--rule); z-index: 1001; transform: translateX(100%); transition: transform .2s ease; display: flex; flex-direction: column; }
+  .drawer.on { transform: none; }
+  .drawer-h { padding: 20px 24px 14px; border-bottom: 2px solid var(--ink); display: flex; justify-content: space-between; align-items: baseline; }
+  .drawer-h h3 { font-size: 24px; font-style: italic; font-weight: 600; }
+  .drawer-b { padding: 18px 24px; overflow: auto; flex: 1; }
+  .drawer-f { padding: 14px 24px; border-top: 1px solid var(--rule); display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+  .x { background: none; border: 0; font-size: 22px; cursor: pointer; color: var(--ink-3); }
+  .row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px dotted var(--ink-3); gap: 14px; }
+  .row span { color: var(--ink-3); } .row b { font-weight: 500; text-align: right; }
+  .sect { font-size: 13px; color: var(--brass); font-weight: 600; margin: 22px 0 6px; }
+
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(30px); background: var(--ink); color: var(--cream); padding: 11px 20px; border-radius: 2px; opacity: 0; transition: .25s; z-index: 2000; font-size: 15px; }
+  .toast.on { opacity: 1; transform: translateX(-50%); }
+
+  /* stamp */
+  .stamp { width: 92px; height: 92px; border: 2.5px solid var(--red); border-radius: 50%; color: var(--red); display: grid; place-items: center; text-align: center; transform: rotate(-14deg); opacity: .85; position: relative; flex-shrink: 0; }
+  .stamp::before { content: ""; position: absolute; inset: 5px; border: 1px solid var(--red); border-radius: 50%; }
+  .stamp span { font-size: 11.5px; line-height: 1.15; font-weight: 600; }
+  .stamp b { display: block; font-size: 19px; }
+  .stamp.green { border-color: var(--green); color: var(--green); } .stamp.green::before { border-color: var(--green); }
+
+  /* dashboard */
+  .run { display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--rule); align-items: center; cursor: pointer; }
+  .run:last-child { border-bottom: 0; }
+  .run .h { font-size: 20px; font-weight: 500; font-variant-numeric: lining-nums; }
+  .run .w { font-size: 15.5px; } .run .w small { display: block; color: var(--ink-3); font-size: 13.5px; }
+  .alert { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 14.5px; align-items: baseline; }
+  .alert:last-child { border-bottom: 0; }
+  .alert .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; transform: translateY(-1px); }
+  .chart { position: relative; }
+  .chart .tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--cream); font-size: 13px; padding: 6px 9px; border-radius: 2px; white-space: nowrap; transform: translate(-50%, -110%); display: none; }
+  .bar-hit { cursor: default; }
+  .empty { padding: 26px; text-align: center; color: var(--ink-3); font-style: italic; }
+
+  /* agenda */
+  .cal { display: grid; grid-template-columns: 56px repeat(7, 1fr); border: 1px solid var(--rule); background: var(--paper); }
+  .cal .dh { padding: 10px 8px; border-bottom: 1px solid var(--ink); border-left: 1px solid var(--rule); font-size: 14px; text-align: center; position: sticky; top: 72px; background: var(--paper); z-index: 3; }
+  .cal .dh b { display: block; font-size: 22px; font-weight: 500; font-variant-numeric: lining-nums; }
+  .cal .dh.today b { color: var(--cream); background: var(--green); border-radius: 50%; width: 36px; height: 36px; line-height: 36px; margin: 0 auto; }
+  .cal .dh small { color: var(--ink-3); font-size: 12.5px; }
+  .cal .hcol { position: relative; }
+  .cal .hl { height: 46px; font-size: 12px; color: var(--ink-3); text-align: right; padding-right: 8px; transform: translateY(-7px); font-variant-numeric: lining-nums; }
+  .cal .day { position: relative; border-left: 1px solid var(--rule); background: repeating-linear-gradient(to bottom, transparent 0 45px, var(--cream-2) 45px 46px); cursor: copy; }
+  .cal .day.today { background-color: #F7F3EA; }
+  .ev { position: absolute; left: 4px; right: 4px; border-radius: 2px; padding: 4px 7px; font-size: 12.5px; line-height: 1.3; overflow: hidden; cursor: pointer; border-left: 3px solid; z-index: 2; }
+  .ev b { font-weight: 600; display: block; font-variant-numeric: lining-nums; }
+  .ev.confirmee { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+  .ev.demande { background: var(--brass-soft); border-color: var(--brass); color: #6A4F1F; }
+  .ev.terminee { background: var(--cream-2); border-color: var(--ink-3); color: var(--ink-2); }
+  .ev.annulee { background: var(--red-soft); border-color: var(--red); color: var(--red); text-decoration: line-through; opacity: .7; }
+  .ev.indispo { background: repeating-linear-gradient(45deg, #EDE6D7 0 6px, #E3DAC7 6px 12px); border-color: var(--ink-3); color: var(--ink-2); }
+  .now-line { position: absolute; left: 0; right: 0; border-top: 2px solid var(--red); z-index: 4; }
+  .now-line::before { content: ""; position: absolute; left: -5px; top: -6px; width: 10px; height: 10px; background: var(--red); border-radius: 50%; }
+
+  .month { display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); background: var(--paper); }
+  .month .mh { padding: 8px; font-size: 13px; color: var(--ink-3); border-right: 1px solid var(--rule); border-bottom: 1px solid var(--ink); }
+  .month .mc { min-height: 112px; padding: 6px 7px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); font-size: 12.5px; cursor: pointer; }
+  .month .mc.out { background: var(--cream); color: var(--ink-3); }
+  .month .mc .d { font-size: 14px; font-variant-numeric: lining-nums; }
+  .month .mc.today .d { color: var(--cream); background: var(--green); border-radius: 50%; display: inline-block; width: 24px; height: 24px; text-align: center; line-height: 24px; }
+  .month .mc .it { margin-top: 3px; padding: 1px 5px; border-left: 2px solid; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: lining-nums; }
+
+  /* carte */
+  .mapwrap { display: grid; grid-template-columns: 420px 1fr; gap: 20px; align-items: start; }
+  #map { height: calc(100vh - 140px); min-height: 560px; border: 1px solid var(--rule); }
+  .leaflet-tile-pane { filter: sepia(.25) saturate(.8); }
+  .ac { position: relative; }
+  .ac-list { position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1px solid var(--rule); z-index: 800; max-height: 260px; overflow: auto; display: none; box-shadow: 0 6px 16px rgba(0,0,0,.08); }
+  .ac-list div { padding: 8px 10px; cursor: pointer; font-size: 14.5px; border-bottom: 1px solid var(--cream-2); }
+  .ac-list div:hover, .ac-list div.on { background: var(--cream); }
+  .ac-list div small { display: block; color: var(--ink-3); font-size: 12.5px; }
+  .quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+  .quick button { border: 1px solid var(--rule); background: var(--paper); font-size: 12.5px; padding: 2px 8px; cursor: pointer; border-radius: 2px; color: var(--ink-2); }
+  .quick button:hover { border-color: var(--green); color: var(--green); }
+  .bon { background: var(--paper); border: 1px solid var(--rule); padding: 20px 22px; box-shadow: 0 1px 0 var(--rule), 0 2px 0 var(--paper), 0 3px 0 var(--rule); }
+  .bon-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--ink); padding-bottom: 10px; }
+  .bon-head h3 { font-size: 22px; font-weight: 600; font-style: italic; }
+  .bon-head span { font-size: 13px; color: var(--red); font-variant-numeric: lining-nums; }
+  .big-price { font-size: 52px; font-weight: 500; letter-spacing: -0.02em; line-height: 1; font-variant-numeric: lining-nums; }
+  .metric { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; margin-top: 14px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .metric div { padding: 10px 0; text-align: center; border-left: 1px solid var(--rule); }
+  .metric div:first-child { border-left: 0; }
+  .metric small { display: block; font-size: 12.5px; color: var(--ink-3); }
+  .metric b { font-size: 21px; font-weight: 500; font-variant-numeric: lining-nums; }
+  .pin { width: 28px; height: 28px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); display: grid; place-items: center; border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,.3); }
+  .pin span { transform: rotate(45deg); color: #fff; font: italic 600 14px var(--serif); }
+
+  /* devis doc */
+  .doc { background: #fff; border: 1px solid var(--rule); padding: 44px 48px; min-height: 760px; box-shadow: 0 2px 10px rgba(0,0,0,.05); font-size: 14.5px; }
+  .doc .dh { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid var(--ink); padding-bottom: 18px; }
+  .doc h2 { font-size: 34px; font-weight: 500; font-style: italic; letter-spacing: -0.02em; }
+  .doc .meta { text-align: right; font-size: 13.5px; color: var(--ink-2); line-height: 1.6; }
+  .doc .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin: 24px 0; font-size: 14px; line-height: 1.6; }
+  .doc .parties h5 { font-size: 12.5px; color: var(--brass); font-weight: 600; font-variant-caps: all-small-caps; letter-spacing: .06em; }
+  .doc table td, .doc table th { padding: 9px 8px; }
+  .doc .tot { margin-left: auto; width: 280px; margin-top: 16px; }
+  .doc .tot .row:last-child { border-bottom: 0; border-top: 2px solid var(--ink); font-size: 19px; padding-top: 12px; }
+  .doc .tot .row:last-child span, .doc .tot .row:last-child b { color: var(--ink); font-weight: 600; }
+  .doc .fine { margin-top: 34px; font-size: 12.5px; color: var(--ink-3); line-height: 1.6; border-top: 1px solid var(--rule); padding-top: 12px; }
+  .lines-ed td { padding: 5px 4px; }
+  .lines-ed input { width: 100%; height: 32px; border: 1px solid var(--rule); padding: 0 7px; background: #fff; }
+
+  /* client */
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--green-soft); color: var(--green); display: grid; place-items: center; font-weight: 600; font-style: italic; font-size: 16px; flex-shrink: 0; }
+  .who { display: flex; gap: 12px; align-items: center; }
+  .timeline { border-left: 1px solid var(--rule); margin-left: 6px; padding-left: 16px; }
+  .timeline div { position: relative; padding: 6px 0 10px; font-size: 14px; }
+  .timeline div::before { content: ""; position: absolute; left: -21px; top: 12px; width: 9px; height: 9px; border-radius: 50%; background: var(--paper); border: 1.5px solid var(--green); }
+  .timeline small { color: var(--ink-3); display: block; font-size: 12.5px; }
+
+  /* progress */
+  .meter { height: 6px; background: var(--cream-2); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+  .meter i { display: block; height: 100%; background: var(--green); border-radius: 3px; }
+  .doc-row { display: grid; grid-template-columns: 1fr 140px 150px auto; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+
+  .topbar h1 { white-space: nowrap; }
+  .kpi b { white-space: nowrap; }
+  .hidden { display: none !important; }
+  @media (max-width: 1350px) {
+    .app { grid-template-columns: 200px 1fr; }
+    .search { width: 180px; }
+    .page { padding: 22px 22px 50px; } .topbar { padding: 0 22px; }
+    .kpi b { font-size: 27px; }
+    .g4 { grid-template-columns: repeat(2, 1fr); }
+    .g-main, .mapwrap { grid-template-columns: 1fr; }
+    .g3 { grid-template-columns: 1fr; }
+    #gsearch { display: none; }
+  }
+  @media print {
+    aside.side, .topbar, .no-print, .toolbar { display: none !important; }
+    .app { display: block; } .page { padding: 0; }
+    .doc { border: 0; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="wm"><span class="crest">M</span><b>Marty</b></div>
+    <div style="padding:2px 22px 0 62px" class="wm"><small>le bureau</small></div>
+    <nav class="menu" id="menu">
+      <h6 class="sc">Au quotidien</h6>
+      <a href="#/tableau" data-r="tableau">Tableau de bord</a>
+      <a href="#/courses" data-r="courses">Courses <span class="badge" id="b-demandes"></span></a>
+      <a href="#/agenda" data-r="agenda">Agenda</a>
+      <a href="#/carte" data-r="carte">Carte &amp; tarif</a>
+      <h6 class="sc">Commercial</h6>
+      <a href="#/devis" data-r="devis">Devis <span class="badge" id="b-devis"></span></a>
+      <a href="#/paiements" data-r="paiements">Factures &amp; paiements <span class="badge" id="b-impayes"></span></a>
+      <a href="#/clients" data-r="clients">Clients</a>
+      <h6 class="sc">L’entreprise</h6>
+      <a href="#/compta" data-r="compta">Dépenses &amp; résultat</a>
+      <a href="#/vehicule" data-r="vehicule">Véhicule &amp; documents</a>
+      <a href="#/reglages" data-r="reglages">Tarifs &amp; réglages</a>
+    </nav>
+    <div class="side-foot">
+      Maquette, données fictives enregistrées dans ce navigateur.<br>
+      <button onclick="resetDemo()">Réinitialiser la démo</button> ·
+      <a href="passe-graphique-c.html" style="color:#D9C08E">site public</a>
+    </div>
+  </aside>
+  <main>
+    <div class="topbar">
+      <h1 id="title">Tableau de bord</h1>
+      <div class="r">
+        <input class="search" id="gsearch" placeholder="Chercher un client, un bon, une adresse…">
+        <button class="btn btn-line" onclick="go('carte')">Calculer un trajet</button>
+        <button class="btn" onclick="openCourse()">+ Nouvelle course</button>
+      </div>
+    </div>
+    <div class="page" id="page"></div>
+  </main>
+</div>
+
+<div class="scrim" id="scrim" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer"><div class="drawer-h"><h3 id="dr-title"></h3><button class="x" onclick="closeDrawer()">×</button></div><div class="drawer-b" id="dr-body"></div><div class="drawer-f" id="dr-foot"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   Données de démo
+   ============================================================ */
+const KEY = "marty-admin-demo-v2";
+const pad = n => String(n).padStart(2, "0");
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const dayIso = d => iso(d).slice(0,10);
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const at = (offset, h, m=0) => { const d = addDays(new Date(), offset); d.setHours(h, m, 0, 0); return iso(d); };
+const uid = () => Math.random().toString(36).slice(2, 9);
+
+const PLACES = [
+  { k: "cdg", label: "Roissy-CDG, terminal 2E", lat: 49.0042, lon: 2.5707 },
+  { k: "cdg1", label: "Roissy-CDG, terminal 1", lat: 49.0147, lon: 2.5419 },
+  { k: "orly", label: "Orly, terminal 4", lat: 48.7262, lon: 2.3652 },
+  { k: "bva", label: "Aéroport de Beauvais", lat: 49.4545, lon: 2.1128 },
+  { k: "gdl", label: "Gare de Lyon", lat: 48.8443, lon: 2.3743 },
+  { k: "gdn", label: "Gare du Nord", lat: 48.8809, lon: 2.3553 },
+  { k: "mtp", label: "Gare Montparnasse", lat: 48.8412, lon: 2.3205 },
+  { k: "lad", label: "La Défense, Grande Arche", lat: 48.8925, lon: 2.2369 },
+  { k: "dis", label: "Disneyland Paris", lat: 48.8722, lon: 2.7758 },
+  { k: "ver", label: "Château de Versailles", lat: 48.8049, lon: 2.1204 },
+];
+
+const cli0 = (list, id) => list.find(c => c.id === id);
+function seed() {
+  const clients = [
+    { id: "c1", civ: "Mme", prenom: "Hélène", nom: "Durand", tel: "06 12 34 56 78", email: "h.durand@example.com", type: "particulier", societe: "", adresse: "14 rue de Miromesnil, Paris 8e", tags: ["fidèle"], notes: "Préfère le silence, eau pétillante. Toujours 2 valises.", cree: at(-320, 10) },
+    { id: "c2", civ: "M.", prenom: "Julien", nom: "Moreau", tel: "06 98 76 54 32", email: "julien@atelier-moreau.example", type: "pro", societe: "Atelier Moreau", adresse: "22 bd Haussmann, Paris 9e", tags: ["pro", "facture mensuelle"], notes: "Facturation au mois, bon de commande requis.", cree: at(-210, 10) },
+    { id: "c3", civ: "Mme", prenom: "Sofia", nom: "Karimi", tel: "07 11 22 33 44", email: "sofia.k@example.com", type: "pro", societe: "Karimi Conseil", adresse: "5 av. Montaigne, Paris 8e", tags: ["pro", "VIP"], notes: "Mise à disposition pour clients étrangers. Carton d’accueil au nom du client.", cree: at(-150, 10) },
+    { id: "c4", civ: "M.", prenom: "Camille", nom: "Roux", tel: "06 55 44 33 22", email: "camille.roux@example.com", type: "particulier", societe: "", adresse: "8 rue Oberkampf, Paris 11e", tags: [], notes: "", cree: at(-90, 10) },
+    { id: "c5", civ: "M.", prenom: "Thomas", nom: "Lefèvre", tel: "06 01 02 03 04", email: "t.lefevre@example.com", type: "particulier", societe: "", adresse: "3 av. de Paris, Vincennes", tags: ["siège enfant"], notes: "Enfant de 4 ans, réhausseur.", cree: at(-60, 10) },
+    { id: "c6", civ: "Mme", prenom: "Anne", nom: "Bertin", tel: "06 77 88 99 00", email: "anne.bertin@hotel-lutece.example", type: "pro", societe: "Hôtel Lutèce", adresse: "65 rue Saint-Louis-en-l’Île, Paris 4e", tags: ["pro", "conciergerie"], notes: "Conciergerie, envoie 3 à 6 clients par mois. Commission 10 %.", cree: at(-400, 10) },
+    { id: "c7", civ: "M.", prenom: "Marc", nom: "Aubry", tel: "06 33 22 11 00", email: "marc.aubry@example.com", type: "particulier", societe: "", adresse: "17 rue Lepic, Paris 18e", tags: [], notes: "", cree: at(-20, 10) },
+  ];
+  const C = (o) => ({ id: uid(), pax: 1, bags: 0, vol: "", notes: "", source: "site", siege: false, paye: 0, mode: "", ...o });
+  const courses = [
+    C({ client: "c3", date: at(-24, 9), type: "disposition", from: "5 av. Montaigne, Paris 8e", to: "Journée, Paris", km: 74, min: 480, prix: 56000, statut: "terminee", paye: 56000, mode: "virement", source: "tel" }),
+    C({ client: "c1", date: at(-21, 6, 15), type: "aeroport", from: "14 rue de Miromesnil, Paris 8e", to: "Roissy-CDG, terminal 2E", km: 29, min: 42, prix: 6500, statut: "terminee", pax: 2, bags: 2, paye: 6500, mode: "carte" }),
+    C({ client: "c6", date: at(-18, 14), type: "aeroport", from: "Orly, terminal 4", to: "65 rue Saint-Louis-en-l’Île, Paris 4e", km: 17, min: 31, prix: 5500, statut: "terminee", vol: "AF 6123", paye: 5500, mode: "carte", source: "partenaire" }),
+    C({ client: "c2", date: at(-15, 8, 30), type: "ville", from: "22 bd Haussmann, Paris 9e", to: "La Défense, Grande Arche", km: 11, min: 24, prix: 4200, statut: "terminee", paye: 0, mode: "", source: "tel" }),
+    C({ client: "c4", date: at(-12, 23, 30), type: "ville", from: "Gare de Lyon", to: "8 rue Oberkampf, Paris 11e", km: 4, min: 12, prix: 4025, statut: "terminee", paye: 4025, mode: "especes" }),
+    C({ client: "c5", date: at(-10, 7), type: "aeroport", from: "3 av. de Paris, Vincennes", to: "Orly, terminal 4", km: 19, min: 30, prix: 6500, statut: "terminee", siege: true, pax: 3, bags: 3, paye: 6500, mode: "carte" }),
+    C({ client: "c2", date: at(-8, 18), type: "ville", from: "22 bd Haussmann, Paris 9e", to: "Gare du Nord", km: 3, min: 11, prix: 3500, statut: "terminee", paye: 0, source: "tel" }),
+    C({ client: "c6", date: at(-6, 10), type: "aeroport", from: "65 rue Saint-Louis-en-l’Île, Paris 4e", to: "Roissy-CDG, terminal 1", km: 31, min: 45, prix: 6500, statut: "terminee", paye: 6500, mode: "carte", source: "partenaire" }),
+    C({ client: "c7", date: at(-4, 20), type: "ville", from: "17 rue Lepic, Paris 18e", to: "Gare Montparnasse", km: 8, min: 26, prix: 3500, statut: "annulee", paye: 1050, mode: "acompte" }),
+    C({ client: "c1", date: at(-2, 19, 30), type: "ville", from: "14 rue de Miromesnil, Paris 8e", to: "Opéra Garnier", km: 2, min: 9, prix: 3500, statut: "terminee", paye: 3500, mode: "carte" }),
+    C({ client: "c4", date: at(0, 7, 30), type: "aeroport", from: "8 rue Oberkampf, Paris 11e", to: "Orly, terminal 4", km: 18, min: 33, prix: 5500, statut: "terminee", paye: 5500, mode: "carte" }),
+    C({ client: "c3", date: at(0, 13), type: "aeroport", from: "Roissy-CDG, terminal 2E", to: "5 av. Montaigne, Paris 8e", km: 30, min: 50, prix: 6500, statut: "confirmee", vol: "EK 073", pax: 2, bags: 3, paye: 1950, mode: "acompte", notes: "Carton : M. et Mme Al-Sayed" }),
+    C({ client: "c6", date: at(0, 18, 45), type: "ville", from: "65 rue Saint-Louis-en-l’Île, Paris 4e", to: "Gare de Lyon", km: 3, min: 10, prix: 3500, statut: "confirmee", source: "partenaire" }),
+    C({ client: "c1", date: at(1, 6, 15), type: "aeroport", from: "14 rue de Miromesnil, Paris 8e", to: "Roissy-CDG, terminal 2E", km: 29, min: 42, prix: 6500, statut: "confirmee", pax: 2, bags: 2, paye: 1950, mode: "acompte", vol: "AF 1180" }),
+    C({ client: "c5", date: at(2, 9), type: "longue", from: "3 av. de Paris, Vincennes", to: "Disneyland Paris", km: 33, min: 40, prix: 8900, statut: "demande", siege: true, pax: 4 }),
+    C({ client: "c2", date: at(2, 14, 30), type: "ville", from: "22 bd Haussmann, Paris 9e", to: "La Défense, Grande Arche", km: 11, min: 24, prix: 4200, statut: "confirmee", source: "tel" }),
+    C({ client: "c3", date: at(3, 9), type: "disposition", from: "5 av. Montaigne, Paris 8e", to: "Journée, Versailles", km: 60, min: 360, prix: 42000, statut: "confirmee", paye: 12600, mode: "acompte", source: "devis" }),
+    C({ client: "c7", date: at(4, 22, 30), type: "aeroport", from: "17 rue Lepic, Paris 18e", to: "Aéroport de Beauvais", km: 86, min: 75, prix: 13800, statut: "demande", pax: 1, bags: 1 }),
+    C({ client: "c6", date: at(6, 11), type: "aeroport", from: "Roissy-CDG, terminal 2E", to: "65 rue Saint-Louis-en-l’Île, Paris 4e", km: 30, min: 48, prix: 6500, statut: "confirmee", vol: "DL 264", source: "partenaire" }),
+    C({ client: "c4", date: at(9, 17), type: "ville", from: "8 rue Oberkampf, Paris 11e", to: "Gare Montparnasse", km: 6, min: 20, prix: 3500, statut: "demande" }),
+  ];
+  // historique plus ancien pour la courbe de CA
+  const cls = ["c1","c2","c3","c4","c5","c6","c7"];
+  const dests = [["Roissy-CDG, terminal 2E", 30, 6500, "aeroport"], ["Orly, terminal 4", 18, 5500, "aeroport"], ["Gare de Lyon", 5, 3500, "ville"], ["La Défense, Grande Arche", 11, 4200, "ville"], ["Gare du Nord", 4, 3500, "ville"], ["Roissy-CDG, terminal 1", 31, 6500, "aeroport"], ["Château de Versailles", 22, 4200, "ville"], ["Aéroport de Beauvais", 86, 12000, "aeroport"]];
+  for (let day = 3; day < 95; day++) {
+    if (day % 7 === 5) continue; // un jour de repos par semaine
+    const n = 2 + ((day * 5) % 3);
+    for (let i = 0; i < n; i++) {
+      const k = (day * 3 + i * 5) % 17;
+      const cl = cls[(day + i * 2) % 7];
+      if (k === 0) { const h = 4 + (day % 4); courses.push(C({ client: "c3", date: at(-day, 9), type: "disposition", from: "5 av. Montaigne, Paris 8e", to: "Mise à disposition, Paris", km: h * 12, min: h * 60, prix: h * 7000, statut: "terminee", paye: h * 7000, mode: "virement", source: "tel" })); continue; }
+      const [to, km, prix, type] = dests[k % dests.length];
+      const hour = [6, 8, 11, 14, 17, 19, 22][(day + i * 3) % 7];
+      const p = hour >= 22 || hour < 6 ? Math.round(prix * 1.15 / 50) * 50 : prix;
+      courses.push(C({ client: cl, date: at(-day, hour, (i * 15) % 60), type, from: cli0(clients, cl).adresse, to, km, min: Math.round(km * 1.6 + 8), prix: p, statut: "terminee", paye: p, mode: ["carte", "carte", "acompte", "especes", "carte"][(day + i) % 5], source: ["site", "site", "tel", "partenaire", "site"][(day + i) % 5] }));
+    }
+  }
+  courses.sort((a,b) => a.date.localeCompare(b.date));
+  courses.forEach((c, i) => c.n = 1000 + i);
+
+  const devis = [
+    { id: uid(), n: "D-2026-041", client: "c3", date: at(-9, 10), validite: 30, statut: "accepte", objet: "Journée à Versailles, 3 invités", lignes: [{ lib: "Mise à disposition, 6 heures", qte: 6, pu: 7000 }], courseN: null },
+    { id: uid(), n: "D-2026-042", client: "c2", date: at(-3, 10), validite: 15, statut: "envoye", objet: "Séminaire Deauville, aller-retour", lignes: [{ lib: "Paris → Deauville, aller", qte: 1, pu: 38000 }, { lib: "Deauville → Paris, retour", qte: 1, pu: 38000 }, { lib: "Péages", qte: 2, pu: 2850 }], courseN: null },
+    { id: uid(), n: "D-2026-043", client: "c6", date: at(-1, 10), validite: 15, statut: "brouillon", objet: "Mariage, navette invités", lignes: [{ lib: "Navette hôtel ⟷ salle, forfait soirée", qte: 1, pu: 49000 }, { lib: "Heure d’attente supplémentaire", qte: 2, pu: 4000 }], courseN: null },
+    { id: uid(), n: "D-2026-039", client: "c4", date: at(-30, 10), validite: 15, statut: "refuse", objet: "Week-end à Reims", lignes: [{ lib: "Paris → Reims, aller-retour", qte: 1, pu: 52000 }], courseN: null },
+  ];
+  const depenses = [];
+  for (let m = 0; m < 3; m++) {
+    const b = -m * 30;
+    depenses.push(
+      { id: uid(), date: at(b - 2, 9), cat: "carburant", lib: "Plein gazole, TotalEnergies", ttc: 9420 },
+      { id: uid(), date: at(b - 9, 9), cat: "carburant", lib: "Plein gazole, Esso", ttc: 8870 },
+      { id: uid(), date: at(b - 16, 9), cat: "carburant", lib: "Plein gazole", ttc: 9150 },
+      { id: uid(), date: at(b - 23, 9), cat: "carburant", lib: "Plein gazole", ttc: 8640 },
+      { id: uid(), date: at(b - 5, 9), cat: "peage", lib: "Péages et parkings aéroport", ttc: 4630 },
+      { id: uid(), date: at(b - 1, 9), cat: "assurance", lib: "Assurance flotte VTC, mensualité", ttc: 21500 },
+      { id: uid(), date: at(b - 1, 9), cat: "vehicule", lib: "Loyer LLD Mercedes Classe E", ttc: 74900 },
+      { id: uid(), date: at(b - 12, 9), cat: "lavage", lib: "Lavage intérieur et extérieur", ttc: 3500 },
+      { id: uid(), date: at(b - 3, 9), cat: "telephone", lib: "Forfait mobile + data", ttc: 2499 },
+      { id: uid(), date: at(b - 4, 9), cat: "logiciel", lib: "Stripe, frais de transaction", ttc: 1180 },
+    );
+  }
+  depenses.push({ id: uid(), date: at(-40, 9), cat: "entretien", lib: "Révision 60 000 km", ttc: 38900 });
+  const docs = [
+    { id: uid(), nom: "Carte professionnelle VTC", ref: "VTC-075-2019-04412", echeance: dayIso(addDays(new Date(), 410)) },
+    { id: uid(), nom: "Inscription au registre REVTC", ref: "EVTC075190081", echeance: dayIso(addDays(new Date(), 260)) },
+    { id: uid(), nom: "Assurance RC circulation & transport", ref: "Hiscox VTC-88231", echeance: dayIso(addDays(new Date(), 38)) },
+    { id: uid(), nom: "Contrôle technique", ref: "Mercedes Classe E · GH-412-KT", echeance: dayIso(addDays(new Date(), 17)) },
+    { id: uid(), nom: "Visite médicale chauffeur", ref: "Préfecture de police", echeance: dayIso(addDays(new Date(), 590)) },
+    { id: uid(), nom: "Vignette VTC (macaron)", ref: "Apposée pare-brise", echeance: dayIso(addDays(new Date(), 190)) },
+    { id: uid(), nom: "Formation continue (14 h)", ref: "Tous les 5 ans", echeance: dayIso(addDays(new Date(), 830)) },
+  ];
+  const indispos = [
+    { id: uid(), debut: at(1, 12), fin: at(1, 14), lib: "Garage, pneus" },
+    { id: uid(), debut: at(5, 0), fin: at(5, 23, 59), lib: "Repos" },
+  ];
+  return {
+    clients, courses, devis, depenses, docs, indispos,
+    vehicule: { modele: "Mercedes Classe E 300de", plaque: "GH-412-KT", km: 61240, prochaineRevision: 75000, couleur: "Noir obsidienne", places: 4 },
+    reglages: {
+      priseEnCharge: 1000, prixKm: 190, minimum: 3500, nuitPct: 15, nuitDebut: 22, nuitFin: 6, acomptePct: 30, attenteHeure: 4000, dispositionHeure: 7000, dispositionMin: 3, tva: 10, siege: 0, arRemisePct: 10,
+      grille: { "banlieue-banlieue": 3800, "banlieue-beauvais": 13000, "banlieue-cdg": 7500, "banlieue-orly": 6500, "banlieue-paris": 4200, "beauvais-beauvais": 4000, "beauvais-cdg": 14000, "beauvais-orly": 13000, "beauvais-paris": 12000, "cdg-cdg": 4000, "cdg-orly": 8500, "cdg-paris": 6500, "orly-orly": 4000, "orly-paris": 5500, "paris-paris": 3500 },
+      entreprise: { nom: "Marty VTC", forme: "Entreprise individuelle", siret: "000 000 000 00000", tvaIntra: "FR00000000000", adresse: "Paris", tel: "06 00 00 00 00", email: "contact@example.com", iban: "FR76 •••• •••• •••• •••• 1234" },
+      objectifMois: 600000,
+    },
+  };
+}
+
+let S;
+function load() { try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; } if (!S || !S.courses) { S = seed(); save(); } }
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); badges(); }
+function resetDemo() { if (!confirm("Remettre les données de démo à zéro ?")) return; localStorage.removeItem(KEY); load(); route(); toast("Démo réinitialisée"); }
+
+/* ============================================================
+   Utilitaires
+   ============================================================ */
+const eur = c => (c/100).toLocaleString("fr-FR", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }) + " €";
+const eur2 = c => (c/100).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+const D = s => new Date(s);
+const JOURS = ["dim.","lun.","mar.","mer.","jeu.","ven.","sam."];
+const JOURS_L = ["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
+const MOIS = ["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+const MOIS_L = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+const hm = s => { const d = D(s); return `${d.getHours()} h ${pad(d.getMinutes())}`.replace(" h 00", " h"); };
+const dshort = s => { const d = D(s); return `${JOURS[d.getDay()]} ${d.getDate()} ${MOIS[d.getMonth()]}`; };
+const dfull = s => { const d = D(s); return `${JOURS_L[d.getDay()]} ${d.getDate()} ${MOIS_L[d.getMonth()]} ${d.getFullYear()}`; };
+const sameDay = (a, b) => dayIso(a) === dayIso(b);
+const today = () => new Date();
+const cli = id => S.clients.find(c => c.id === id) || { prenom: "?", nom: "Client inconnu", civ: "" };
+const cliName = id => { const c = cli(id); return `${c.civ ? c.civ + " " : ""}${c.prenom} ${c.nom}`.trim(); };
+const initials = c => (c.prenom[0] || "") + (c.nom[0] || "");
+const STATUTS = { demande: "À confirmer", confirmee: "Confirmée", terminee: "Terminée", annulee: "Annulée" };
+const TYPES = { ville: "En ville", aeroport: "Aéroport", disposition: "Mise à disposition", longue: "Longue distance" };
+const MODES = { carte: "Carte à bord", especes: "Espèces", virement: "Virement", acompte: "Acompte en ligne", lien: "Lien de paiement", "": "—" };
+const DEP = { carburant: "Carburant", peage: "Péages & parkings", assurance: "Assurance", vehicule: "Véhicule (loyer)", entretien: "Entretien", lavage: "Lavage", telephone: "Téléphone", logiciel: "Logiciels & frais", autre: "Autre" };
+const chip = st => `<span class="chip c-${st}">${STATUTS[st]}</span>`;
+const reste = c => c.statut === "annulee" ? 0 : Math.max(0, c.prix - c.paye);
+function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("on"), 2400); }
+function enCours(c) { const n = Date.now(), s = D(c.date).getTime(); return c.statut === "confirmee" && n >= s && n <= s + (c.min || 30) * 60000; }
+
+function badges() {
+  const set = (id, n) => { const el = document.getElementById(id); el.textContent = n || ""; el.style.display = n ? "" : "none"; };
+  set("b-demandes", S.courses.filter(c => c.statut === "demande").length);
+  set("b-devis", S.devis.filter(d => d.statut === "envoye").length);
+  set("b-impayes", S.courses.filter(c => c.statut === "terminee" && reste(c) > 0).length);
+}
+
+/* ============================================================
+   Tarification (même logique que lib/quote.ts + tarif au km)
+   ============================================================ */
+const ZONES = { paris: "Paris", banlieue: "Petite couronne", cdg: "Roissy-CDG", orly: "Orly", beauvais: "Beauvais" };
+function hav(a, b) { const R = 6371, t = x => x*Math.PI/180; const dLat = t(b.lat-a.lat), dLon = t(b.lon-a.lon); const h = Math.sin(dLat/2)**2 + Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dLon/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+function zoneOf(p) {
+  if (!p) return null;
+  if (hav(p, { lat: 49.0097, lon: 2.5479 }) < 4.5) return "cdg";
+  if (hav(p, { lat: 48.7262, lon: 2.3652 }) < 3.5) return "orly";
+  if (hav(p, { lat: 49.4545, lon: 2.1128 }) < 4) return "beauvais";
+  const dc = hav(p, { lat: 48.8566, lon: 2.3522 });
+  if (dc < 5.6) return "paris";
+  if (dc < 13) return "banlieue";
+  return null;
+}
+function estNuit(dateStr) { if (!dateStr) return false; const h = D(dateStr).getHours(); const r = S.reglages; return h >= r.nuitDebut || h < r.nuitFin; }
+function tarifer({ type, za, zb, km, min, date, heures, attente, ar, siege }) {
+  const r = S.reglages; const lignes = []; let base = 0, mode = "";
+  if (type === "disposition") {
+    const h = Math.max(r.dispositionMin, heures || r.dispositionMin);
+    base = h * r.dispositionHeure; mode = "Mise à disposition"; lignes.push([`Mise à disposition, ${h} h × ${eur(r.dispositionHeure)}`, base]);
+  } else {
+    const key = za && zb ? [za, zb].sort().join("-") : null;
+    if (key && r.grille[key] != null) { base = r.grille[key]; mode = "Forfait"; lignes.push([`Forfait ${ZONES[za]} → ${ZONES[zb]}`, base]); }
+    else { base = Math.max(r.minimum, Math.round(r.priseEnCharge + (km || 0) * r.prixKm)); mode = "Au kilomètre"; lignes.push([`Prise en charge ${eur(r.priseEnCharge)} + ${(km||0).toFixed(1).replace(".", ",")} km × ${eur2(r.prixKm)}`, base]); }
+  }
+  let total = base;
+  if (attente) { const a = Math.round(attente * r.attenteHeure); total += a; lignes.push([`Attente, ${String(attente).replace(".", ",")} h`, a]); }
+  if (estNuit(date)) { const n = Math.round(total * r.nuitPct / 100); total += n; lignes.push([`Supplément nuit, ${r.nuitPct} %`, n]); }
+  if (siege && r.siege) { total += r.siege; lignes.push(["Siège enfant", r.siege]); }
+  if (ar && type !== "disposition") { const ret = Math.round(total * (1 - r.arRemisePct/100)); lignes.push([`Retour, remise ${r.arRemisePct} %`, ret]); total += ret; }
+  total = Math.round(total / 50) * 50;
+  const ht = Math.round(total / (1 + r.tva/100));
+  return { total, ht, tva: total - ht, acompte: Math.round(total * r.acomptePct / 100), lignes, mode, nuit: estNuit(date) };
+}
+
+/* ============================================================
+   Routeur
+   ============================================================ */
+const ROUTES = {
+  tableau: ["Tableau de bord", viewTableau], courses: ["Les <i>courses</i>", viewCourses], agenda: ["L’<i>agenda</i>", viewAgenda],
+  carte: ["Carte <i>&amp; tarif</i>", viewCarte], devis: ["Les <i>devis</i>", viewDevis], paiements: ["Factures <i>&amp; paiements</i>", viewPaiements],
+  clients: ["Les <i>clients</i>", viewClients], compta: ["Dépenses <i>&amp; résultat</i>", viewCompta], vehicule: ["Véhicule <i>&amp; documents</i>", viewVehicule],
+  reglages: ["Tarifs <i>&amp; réglages</i>", viewReglages],
+};
+function go(r) { location.hash = "#/" + r; }
+function route() {
+  const [r, arg] = (location.hash.slice(2) || "tableau").split("/");
+  const def = ROUTES[r] || ROUTES.tableau;
+  document.getElementById("title").innerHTML = def[0];
+  document.querySelectorAll("#menu a").forEach(a => a.classList.toggle("on", a.dataset.r === (ROUTES[r] ? r : "tableau")));
+  if (window._map) { window._map.remove(); window._map = null; }
+  const page = document.getElementById("page"); page.innerHTML = "";
+  def[1](page, arg); window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+
+/* ============================================================
+   Tableau de bord
+   ============================================================ */
+function monthRange(offset = 0) { const d = new Date(); const a = new Date(d.getFullYear(), d.getMonth() + offset, 1); const b = new Date(d.getFullYear(), d.getMonth() + offset + 1, 1); return [a, b]; }
+function inRange(s, [a, b]) { const t = D(s); return t >= a && t < b; }
+function viewTableau(el) {
+  const now = today(), mr = monthRange(0), pr = monthRange(-1);
+  const done = S.courses.filter(c => c.statut !== "annulee");
+  const ca = done.filter(c => inRange(c.date, mr) && D(c.date) <= now).reduce((s, c) => s + c.prix, 0);
+  const caPrev = done.filter(c => inRange(c.date, pr)).reduce((s, c) => s + c.prix, 0);
+  const nb = done.filter(c => inRange(c.date, mr) && D(c.date) <= now).length;
+  const kmM = done.filter(c => inRange(c.date, mr) && D(c.date) <= now).reduce((s, c) => s + (c.km||0), 0);
+  const aEnc = S.courses.filter(c => c.statut === "terminee").reduce((s, c) => s + reste(c), 0);
+  const prevu = S.courses.filter(c => c.statut !== "annulee" && D(c.date) > now && inRange(c.date, mr)).reduce((s, c) => s + c.prix, 0);
+  const dep = S.depenses.filter(d => inRange(d.date, mr)).reduce((s, d) => s + d.ttc, 0);
+  const obj = S.reglages.objectifMois;
+  const todays = S.courses.filter(c => sameDay(D(c.date), now) && c.statut !== "annulee").sort((a,b) => a.date.localeCompare(b.date));
+  const next = S.courses.filter(c => D(c.date) > now && !sameDay(D(c.date), now) && c.statut !== "annulee").sort((a,b) => a.date.localeCompare(b.date)).slice(0, 6);
+  const evol = caPrev ? Math.round((ca - caPrev) / caPrev * 100) : 0;
+
+  // alertes
+  const alerts = [];
+  S.courses.filter(c => c.statut === "demande").forEach(c => alerts.push(["var(--brass)", `Demande à confirmer : <b>${esc(cliName(c.client))}</b>, ${dshort(c.date)} à ${hm(c.date)}`, `openCourse('${c.id}')`]));
+  S.courses.filter(c => c.statut === "terminee" && reste(c) > 0).forEach(c => alerts.push(["var(--red)", `Impayé ${eur(reste(c))} : <b>${esc(cliName(c.client))}</b>, bon n° ${c.n}`, `openCourse('${c.id}')`]));
+  S.docs.forEach(d => { const j = Math.round((D(d.echeance) - now) / 864e5); if (j < 45) alerts.push([j < 21 ? "var(--red)" : "var(--brass)", `<b>${esc(d.nom)}</b> expire dans ${j} jours`, "go('vehicule')"]); });
+  S.devis.filter(d => d.statut === "envoye").forEach(d => alerts.push(["var(--brass)", `Devis ${d.n} sans réponse : <b>${esc(cliName(d.client))}</b>`, `go('devis/${d.id}')`]));
+  const v = S.vehicule; if (v.prochaineRevision - v.km < 15000) alerts.push(["var(--brass)", `Révision dans ${(v.prochaineRevision - v.km).toLocaleString("fr-FR")} km`, "go('vehicule')"]);
+
+  el.innerHTML = `
+    <p style="font-style:italic;color:var(--ink-3);margin-bottom:18px">Bonjour Marty. Nous sommes ${dfull(iso(now))}, ${todays.length ? `vous avez ${todays.length} course${todays.length>1?"s":""} aujourd’hui.` : "aucune course aujourd’hui."}</p>
+    <div class="grid g4">
+      <div class="card kpi"><span>Chiffre d’affaires, ${MOIS_L[now.getMonth()]}</span><b>${eur(ca)}</b><small><span class="${evol>=0?"up":"down"}">${evol>=0?"+":""}${evol} %</span> vs ${MOIS_L[pr[0].getMonth()]} entier · +${eur(prevu)} prévus</small>
+        <div class="meter" title="Objectif ${eur(obj)}"><i style="width:${Math.min(100, ca/obj*100)}%"></i></div><small style="margin-top:4px">${Math.round(ca/obj*100)} % de l’objectif (${eur(obj)})</small></div>
+      <div class="card kpi"><span>Courses ce mois</span><b>${nb}</b><small>panier moyen ${eur(nb ? Math.round(ca/nb) : 0)} · ${kmM} km</small></div>
+      <div class="card kpi"><span>À encaisser</span><b class="${aEnc ? "down" : ""}">${eur(aEnc)}</b><small>${S.courses.filter(c => c.statut === "terminee" && reste(c) > 0).length} course(s) terminée(s) non soldée(s)</small></div>
+      <div class="card kpi"><span>Résultat estimé du mois</span><b>${eur(Math.round(ca/(1+S.reglages.tva/100)) - Math.round(dep/1.2))}</b><small>CA HT − dépenses HT (${eur(dep)} TTC)</small></div>
+    </div>
+    <div class="grid g-main" style="margin-top:20px">
+      <div class="card">
+        <div class="card-h"><h3>Feuille de route du jour</h3><small>${dshort(iso(now))}</small></div>
+        <div class="card-b">${todays.length ? todays.map(runRow).join("") : `<div class="empty">Pas de course aujourd’hui. Profitez-en pour laver la voiture.</div>`}</div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>À traiter</h3><small>${alerts.length} point${alerts.length>1?"s":""}</small></div>
+        <div class="card-b">${alerts.length ? alerts.map(a => `<div class="alert" style="cursor:pointer" onclick="${a[2]}"><span class="dot" style="background:${a[0]}"></span><span>${a[1]}</span></div>`).join("") : `<div class="empty">Rien en attente.</div>`}</div>
+      </div>
+    </div>
+    <div class="grid g-main" style="margin-top:20px">
+      <div class="card">
+        <div class="card-h"><h3>Chiffre d’affaires par semaine</h3><small>12 dernières semaines, TTC</small></div>
+        <div class="card-b"><div class="chart" id="ch"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>Prochaines courses</h3><a href="#/agenda" style="font-size:13.5px">voir l’agenda</a></div>
+        <div class="card-b">${next.map(runRow).join("") || `<div class="empty">Rien de prévu.</div>`}</div>
+      </div>
+    </div>
+    <div class="grid g3" style="margin-top:20px">${mixCards()}</div>`;
+  drawWeekly(document.getElementById("ch"));
+}
+function runRow(c) {
+  const live = enCours(c);
+  return `<div class="run" onclick="openCourse('${c.id}')"><div class="h">${hm(c.date)}<div style="font-size:12.5px;color:var(--ink-3)">${sameDay(D(c.date), today()) ? "" : dshort(c.date)}</div></div>
+    <div class="w">${esc(c.from)} → ${esc(c.to)}<small>${esc(cliName(c.client))} · ${TYPES[c.type]}${c.vol ? " · vol " + esc(c.vol) : ""}${c.pax > 1 ? " · " + c.pax + " pers." : ""}</small></div>
+    <div style="text-align:right"><b class="num" style="font-weight:500">${eur(c.prix)}</b><div style="margin-top:4px">${live ? '<span class="chip c-encours">En cours</span>' : chip(c.statut)}</div></div></div>`;
+}
+function mixCards() {
+  const mr = monthRange(0), now = today();
+  const m = S.courses.filter(c => c.statut !== "annulee" && D(c.date) <= now && D(c.date) >= addDays(now, -90));
+  const tot = m.reduce((s, c) => s + c.prix, 0) || 1;
+  const by = k => { const o = {}; m.forEach(c => { const key = k(c); o[key] = (o[key]||0) + c.prix; }); return Object.entries(o).sort((a,b) => b[1]-a[1]); };
+  const bars = (rows, label) => rows.slice(0, 5).map(([k, v]) => `<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(label(k))}</span><span class="num">${eur(v)} <span style="color:var(--ink-3)">· ${Math.round(v/tot*100)} %</span></span></div><div class="meter"><i style="width:${v/tot*100}%"></i></div></div>`).join("");
+  const src = { site: "Site internet", tel: "Téléphone", partenaire: "Partenaire / hôtel", devis: "Devis", plateforme: "Plateforme" };
+  return `
+    <div class="card"><div class="card-h"><h3>Par type de course</h3><small>90 jours</small></div><div class="card-b">${bars(by(c => c.type), k => TYPES[k])}</div></div>
+    <div class="card"><div class="card-h"><h3>Meilleurs clients</h3><small>90 jours</small></div><div class="card-b">${bars(by(c => c.client), k => cliName(k))}</div></div>
+    <div class="card"><div class="card-h"><h3>D’où viennent les courses</h3><small>90 jours</small></div><div class="card-b">${bars(by(c => c.source || "site"), k => src[k] || k)}</div></div>`;
+}
+function drawWeekly(host) {
+  const now = today(); const start = addDays(now, -now.getDay() + 1 - 7*11); start.setHours(0,0,0,0);
+  const weeks = [];
+  for (let i = 0; i < 12; i++) { const a = addDays(start, i*7), b = addDays(a, 7); const v = S.courses.filter(c => c.statut !== "annulee" && D(c.date) >= a && D(c.date) < b && D(c.date) <= now).reduce((s, c) => s + c.prix, 0); weeks.push({ a, v }); }
+  const W = host.clientWidth || 700, H = 220, pl = 44, pb = 26, pt = 10;
+  const max = Math.max(...weeks.map(w => w.v), 1), nice = Math.ceil(max / 50000) * 50000;
+  const bw = (W - pl) / 12;
+  let svg = `<svg width="${W}" height="${H}" role="img" aria-label="Chiffre d’affaires hebdomadaire">`;
+  for (let i = 0; i <= 4; i++) { const y = pt + (H - pt - pb) * (1 - i/4); svg += `<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="${i ? "#E9E1D0" : "#7A756A"}" stroke-width="1"/><text x="${pl-8}" y="${y+4}" text-anchor="end" font-size="11.5" fill="#7A756A" style="font-variant-numeric:lining-nums">${(nice*i/4/100/1000).toLocaleString("fr-FR")}${i? " k":""}</text>`; }
+  weeks.forEach((w, i) => {
+    const h = (H - pt - pb) * w.v / nice, x = pl + i*bw + 3, y = H - pb - h, ww = bw - 6;
+    const r = Math.min(4, h);
+    svg += `<path d="M${x},${H-pb} V${y+r} Q${x},${y} ${x+r},${y} H${x+ww-r} Q${x+ww},${y} ${x+ww},${y+r} V${H-pb} Z" fill="${i === 11 ? "#B08A4A" : "#173A2E"}"/>`;
+    svg += `<rect class="bar-hit" x="${pl + i*bw}" y="${pt}" width="${bw}" height="${H-pt-pb}" fill="transparent" data-i="${i}"/>`;
+    if (i % 2 === 1 || i === 11) svg += `<text x="${x + ww/2}" y="${H-8}" text-anchor="middle" font-size="11.5" fill="#7A756A" style="font-variant-numeric:lining-nums">${w.a.getDate()} ${MOIS[w.a.getMonth()]}</text>`;
+  });
+  svg += `</svg><div class="tip"></div>`;
+  host.innerHTML = svg;
+  const tip = host.querySelector(".tip");
+  host.querySelectorAll(".bar-hit").forEach(r => {
+    r.addEventListener("mousemove", e => { const w = weeks[+r.dataset.i]; const box = host.getBoundingClientRect(); tip.style.display = "block"; tip.style.left = (e.clientX - box.left) + "px"; tip.style.top = (e.clientY - box.top) + "px"; tip.innerHTML = `Semaine du ${w.a.getDate()} ${MOIS[w.a.getMonth()]}<br><b>${eur(w.v)}</b>${+r.dataset.i === 11 ? " (en cours)" : ""}`; });
+    r.addEventListener("mouseleave", () => tip.style.display = "none");
+  });
+}
+
+/* ============================================================
+   Courses
+   ============================================================ */
+let cFilter = { st: "avenir", q: "", type: "" };
+function viewCourses(el) {
+  el.innerHTML = `<div class="toolbar">
+      <div class="seg" id="seg">${[["avenir","À venir"],["demande","À confirmer"],["passees","Passées"],["impayees","Non soldées"],["annulee","Annulées"],["tout","Toutes"]].map(([k,l]) => `<button data-k="${k}" class="${cFilter.st===k?"on":""}">${l}</button>`).join("")}</div>
+      <select class="search" style="width:180px" id="ftype"><option value="">Tous les types</option>${Object.entries(TYPES).map(([k,v]) => `<option value="${k}" ${cFilter.type===k?"selected":""}>${v}</option>`).join("")}</select>
+      <input class="search" id="fq" placeholder="Filtrer…" value="${esc(cFilter.q)}">
+      <span class="spacer"></span>
+      <button class="btn btn-ghost btn-sm" onclick="exportCourses()">Exporter CSV</button>
+      <button class="btn" onclick="openCourse()">+ Nouvelle course</button>
+    </div><div class="card" id="ctable"></div>`;
+  el.querySelectorAll("#seg button").forEach(b => b.onclick = () => { cFilter.st = b.dataset.k; viewCourses(el); });
+  el.querySelector("#ftype").onchange = e => { cFilter.type = e.target.value; renderCT(); };
+  el.querySelector("#fq").oninput = e => { cFilter.q = e.target.value; renderCT(); };
+  renderCT();
+}
+function filteredCourses() {
+  const now = today(), q = cFilter.q.toLowerCase();
+  let list = S.courses.filter(c => {
+    if (cFilter.st === "avenir") return D(c.date) >= addDays(now, 0).setHours(0,0,0,0) && c.statut !== "annulee" && c.statut !== "terminee";
+    if (cFilter.st === "demande") return c.statut === "demande";
+    if (cFilter.st === "passees") return c.statut === "terminee";
+    if (cFilter.st === "impayees") return c.statut === "terminee" && reste(c) > 0;
+    if (cFilter.st === "annulee") return c.statut === "annulee";
+    return true;
+  });
+  if (cFilter.type) list = list.filter(c => c.type === cFilter.type);
+  if (q) list = list.filter(c => (cliName(c.client) + c.from + c.to + c.n + (c.vol||"")).toLowerCase().includes(q));
+  list.sort((a,b) => cFilter.st === "avenir" || cFilter.st === "demande" ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date));
+  return list;
+}
+function renderCT() {
+  const list = filteredCourses(); const tot = list.filter(c => c.statut !== "annulee").reduce((s, c) => s + c.prix, 0);
+  document.getElementById("ctable").innerHTML = list.length ? `<table><thead><tr><th>N°</th><th>Date</th><th>Client</th><th>Trajet</th><th>Type</th><th class="r">Prix</th><th class="r">Reste dû</th><th>Statut</th></tr></thead><tbody>
+    ${list.map(c => `<tr class="click" onclick="openCourse('${c.id}')"><td class="num">${c.n}</td><td>${dshort(c.date)}<small>${hm(c.date)}</small></td><td>${esc(cliName(c.client))}<small>${esc(cli(c.client).societe || "")}</small></td>
+      <td>${esc(c.from)}<small>→ ${esc(c.to)}</small></td><td>${TYPES[c.type]}${c.vol ? `<small>vol ${esc(c.vol)}</small>` : ""}</td><td class="r num">${eur(c.prix)}</td>
+      <td class="r num ${reste(c) && c.statut === "terminee" ? "down" : ""}">${reste(c) ? eur(reste(c)) : "—"}</td><td>${enCours(c) ? '<span class="chip c-encours">En cours</span>' : chip(c.statut)}</td></tr>`).join("")}
+    </tbody></table><div style="padding:12px 14px;font-size:14px;color:var(--ink-3);text-align:right">${list.length} course(s) · ${eur(tot)}</div>` : `<div class="empty">Aucune course dans cette vue.</div>`;
+}
+function exportCourses() {
+  const rows = [["N°","Date","Client","Départ","Arrivée","Type","Km","Prix TTC","Payé","Mode","Statut"]].concat(filteredCourses().map(c => [c.n, c.date.replace("T"," "), cliName(c.client), c.from, c.to, TYPES[c.type], c.km, (c.prix/100).toFixed(2), (c.paye/100).toFixed(2), MODES[c.mode||""], STATUTS[c.statut]]));
+  download("courses.csv", rows);
+}
+function download(name, rows) {
+  const csv = "\ufeff" + rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g,'""')}"`).join(";")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = name; a.click(); toast("Fichier " + name + " téléchargé");
+}
+
+/* tiroir course */
+function openDrawer(title, body, foot) { document.getElementById("dr-title").innerHTML = title; document.getElementById("dr-body").innerHTML = body; document.getElementById("dr-foot").innerHTML = foot || ""; document.getElementById("drawer").classList.add("on"); document.getElementById("scrim").classList.add("on"); }
+function closeDrawer() { document.getElementById("drawer").classList.remove("on"); document.getElementById("scrim").classList.remove("on"); }
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+
+function openCourse(id, preset) {
+  const c = id ? S.courses.find(x => x.id === id) : null;
+  if (c && !preset) return showCourse(c);
+  editCourse(c, preset);
+}
+function showCourse(c) {
+  const cl = cli(c.client), r = reste(c);
+  const body = `
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>${enCours(c) ? '<span class="chip c-encours">En cours</span>' : chip(c.statut)} <span class="tag">${TYPES[c.type]}</span>${c.siege ? '<span class="tag">siège enfant</span>' : ""}</div>
+      <div class="stamp ${c.paye >= c.prix ? "green" : ""}" style="width:80px;height:80px;margin:-6px 6px -16px 0"><span>${c.statut === "annulee" ? "ANNULÉ" : c.paye >= c.prix ? "PAYÉ<b>100 %</b>soldé" : c.paye ? `ACOMPTE<b>${Math.round(c.paye/c.prix*100)} %</b>reçu` : "PRIX<b>FIXE</b>à régler"}</span></div>
+    </div>
+    <div class="sect sc">Le trajet</div>
+    <div class="row"><span>Le</span><b>${dfull(c.date)}, ${hm(c.date)}</b></div>
+    <div class="row"><span>Départ</span><b>${esc(c.from)}</b></div>
+    <div class="row"><span>Arrivée</span><b>${esc(c.to)}</b></div>
+    <div class="row"><span>Distance, durée</span><b class="num">${c.km || "?"} km · ${c.min >= 60 ? Math.floor(c.min/60) + " h " + pad(c.min%60) : c.min + " min"}</b></div>
+    <div class="row"><span>Passagers, bagages</span><b class="num">${c.pax} · ${c.bags}</b></div>
+    ${c.vol ? `<div class="row"><span>Vol</span><b>${esc(c.vol)} <a href="https://www.flightradar24.com/data/flights/${esc(c.vol.replace(/\s/g,"").toLowerCase())}" target="_blank" style="font-size:13px">suivre</a></b></div>` : ""}
+    ${c.notes ? `<div class="row"><span>Notes</span><b style="font-style:italic">${esc(c.notes)}</b></div>` : ""}
+    <div class="sect sc">Le client</div>
+    <div class="who" style="padding:6px 0"><div class="avatar">${esc(initials(cl))}</div><div><b style="font-weight:600">${esc(cliName(c.client))}</b>${cl.societe ? `, ${esc(cl.societe)}` : ""}<br><span style="color:var(--ink-3);font-size:14px" class="num">${esc(cl.tel || "")} · ${esc(cl.email || "")}</span></div></div>
+    ${cl.notes ? `<p style="font-size:14px;font-style:italic;color:var(--ink-2);margin-top:6px">« ${esc(cl.notes)} »</p>` : ""}
+    <div style="display:flex;gap:8px;margin-top:10px"><a class="btn btn-line btn-sm" href="tel:${esc(cl.tel)}">Appeler</a><a class="btn btn-line btn-sm" href="sms:${esc(cl.tel)}">SMS</a><a class="btn btn-line btn-sm" target="_blank" href="https://wa.me/33${esc((cl.tel||"").replace(/\s/g,"").slice(1))}">WhatsApp</a><a class="btn btn-line btn-sm" target="_blank" href="https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(c.from)}&destination=${encodeURIComponent(c.to)}">Itinéraire</a></div>
+    <div class="sect sc">Le règlement</div>
+    <div class="row"><span>Prix TTC</span><b class="num">${eur2(c.prix)}</b></div>
+    <div class="row"><span>dont TVA ${S.reglages.tva} %</span><b class="num">${eur2(c.prix - Math.round(c.prix/(1+S.reglages.tva/100)))}</b></div>
+    <div class="row"><span>Déjà réglé</span><b class="num">${eur2(c.paye)} <small style="color:var(--ink-3)">${MODES[c.mode||""]}</small></b></div>
+    <div class="row"><span>Reste dû</span><b class="num ${r && c.statut==="terminee" ? "down" : ""}" style="font-weight:600">${eur2(r)}</b></div>
+    ${r ? `<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">${["carte","especes","virement"].map(m => `<button class="btn btn-line btn-sm" onclick="encaisser('${c.id}','${m}')">Encaissé : ${MODES[m].toLowerCase()}</button>`).join("")}<button class="btn btn-ghost btn-sm" onclick="lienPaiement('${c.id}')">Envoyer un lien de paiement</button></div>` : ""}`;
+  const st = c.statut;
+  const foot = `
+    ${st === "demande" ? `<button class="btn btn-danger" onclick="setStatut('${c.id}','annulee')">Refuser</button><button class="btn" onclick="setStatut('${c.id}','confirmee')">Confirmer la course</button>` : ""}
+    ${st === "confirmee" ? `<button class="btn btn-danger" onclick="setStatut('${c.id}','annulee')">Annuler</button><button class="btn" onclick="setStatut('${c.id}','terminee')">Marquer terminée</button>` : ""}
+    ${st === "terminee" ? `<button class="btn btn-line" onclick="go('paiements/${c.id}');closeDrawer()">Voir la facture</button>` : ""}
+    ${st === "annulee" ? `<button class="btn btn-line" onclick="setStatut('${c.id}','confirmee')">Rétablir</button>` : ""}
+    <button class="btn btn-ghost" onclick="dupCourse('${c.id}')">Dupliquer</button>
+    <button class="btn btn-ghost" onclick="editCourse(S.courses.find(x=>x.id==='${c.id}'))">Modifier</button>`;
+  openDrawer(`Bon n° <span class="num">${c.n}</span>`, body, foot);
+}
+function setStatut(id, st) {
+  const c = S.courses.find(x => x.id === id); c.statut = st;
+  if (st === "annulee" && D(c.date) - Date.now() > 4*3600e3 && c.paye && c.mode === "acompte") { c.paye = 0; toast("Annulée plus de 4 h avant : acompte remboursé"); } else toast({ confirmee: "Course confirmée, SMS envoyé au client", terminee: "Course terminée, facture générée", annulee: "Course annulée" }[st]);
+  save(); showCourse(c); refresh();
+}
+function encaisser(id, mode) { const c = S.courses.find(x => x.id === id); c.paye = c.prix; c.mode = mode; save(); toast(`${eur(c.prix)} encaissés`); showCourse(c); refresh(); }
+function lienPaiement(id) { const c = S.courses.find(x => x.id === id); const url = `https://pay.example.com/marty/${c.n}`; navigator.clipboard?.writeText(url); toast(`Lien de paiement copié (${eur(reste(c))})`); }
+function dupCourse(id) { const c = S.courses.find(x => x.id === id); editCourse(null, { ...c, id: undefined, date: at(7, D(c.date).getHours(), D(c.date).getMinutes()), statut: "confirmee", paye: 0, mode: "" }); }
+function refresh() { const r = (location.hash.slice(2) || "tableau").split("/")[0]; if (r !== "carte") route(); }
+
+function editCourse(c, preset) {
+  const v = { client: S.clients[0].id, date: at(1, 9), type: "ville", from: "", to: "", km: 0, min: 0, prix: 3500, pax: 1, bags: 0, vol: "", notes: "", statut: "confirmee", source: "tel", siege: false, paye: 0, mode: "", ...(c || {}), ...(preset || {}) };
+  const body = `<form id="cf" class="fg">
+    <div class="f"><label>Client</label><select name="client">${S.clients.map(x => `<option value="${x.id}" ${x.id===v.client?"selected":""}>${esc(cliName(x.id))}${x.societe ? " · " + esc(x.societe) : ""}</option>`).join("")}<option value="__new">+ Nouveau client…</option></select></div>
+    <div class="fg fg2"><div class="f"><label>Date et heure</label><input type="datetime-local" name="date" value="${v.date}"></div>
+      <div class="f"><label>Type</label><select name="type">${Object.entries(TYPES).map(([k,l]) => `<option value="${k}" ${k===v.type?"selected":""}>${l}</option>`).join("")}</select></div></div>
+    <div class="f"><label>Départ</label><input name="from" value="${esc(v.from)}" list="places"></div>
+    <div class="f"><label>Arrivée</label><input name="to" value="${esc(v.to)}" list="places"></div>
+    <datalist id="places">${PLACES.map(p => `<option value="${esc(p.label)}">`).join("")}</datalist>
+    <div class="fg fg3"><div class="f"><label>Kilomètres</label><input type="number" name="km" value="${v.km}"></div><div class="f"><label>Durée (min)</label><input type="number" name="min" value="${v.min}"></div><div class="f"><label>Prix TTC (€)</label><input type="number" step="0.5" name="prix" value="${v.prix/100}"></div></div>
+    <div class="fg fg3"><div class="f"><label>Passagers</label><input type="number" name="pax" value="${v.pax}" min="1" max="8"></div><div class="f"><label>Bagages</label><input type="number" name="bags" value="${v.bags}" min="0"></div><div class="f"><label>N° de vol / train</label><input name="vol" value="${esc(v.vol)}"></div></div>
+    <div class="fg fg2"><div class="f"><label>Statut</label><select name="statut">${Object.entries(STATUTS).map(([k,l]) => `<option value="${k}" ${k===v.statut?"selected":""}>${l}</option>`).join("")}</select></div>
+      <div class="f"><label>Source</label><select name="source">${[["site","Site internet"],["tel","Téléphone"],["partenaire","Partenaire / hôtel"],["devis","Devis"],["plateforme","Plateforme"]].map(([k,l]) => `<option value="${k}" ${k===v.source?"selected":""}>${l}</option>`).join("")}</select></div></div>
+    <label class="check"><input type="checkbox" name="siege" ${v.siege?"checked":""}> Siège enfant</label>
+    <div class="f"><label>Notes pour la course</label><textarea name="notes">${esc(v.notes)}</textarea></div>
+    <p style="font-size:13.5px;color:var(--ink-3);font-style:italic">Astuce : le calculateur <a href="#/carte" onclick="closeDrawer()">Carte &amp; tarif</a> remplit distance, durée et prix automatiquement.</p>
+  </form>`;
+  openDrawer(c ? `Modifier le bon n° <span class="num">${c.n}</span>` : "Nouvelle course", body,
+    `${c ? `<button class="btn btn-danger" onclick="delCourse('${c.id}')">Supprimer</button><span class="spacer"></span>` : ""}<button class="btn btn-ghost" onclick="closeDrawer()">Annuler</button><button class="btn" onclick="saveCourse('${c ? c.id : ""}')">Enregistrer</button>`);
+  document.querySelector("#cf [name=client]").onchange = e => { if (e.target.value === "__new") { closeDrawer(); editClient(); } };
+}
+function saveCourse(id) {
+  const f = new FormData(document.getElementById("cf")); const o = Object.fromEntries(f.entries());
+  const data = { client: o.client, date: o.date, type: o.type, from: o.from, to: o.to, km: +o.km || 0, min: +o.min || 0, prix: Math.round((+o.prix || 0) * 100), pax: +o.pax || 1, bags: +o.bags || 0, vol: o.vol, statut: o.statut, source: o.source, siege: !!o.siege, notes: o.notes };
+  if (!data.from || !data.to) return toast("Indiquez un départ et une arrivée");
+  let c;
+  if (id) { c = S.courses.find(x => x.id === id); Object.assign(c, data); }
+  else { c = { id: uid(), n: Math.max(...S.courses.map(x => x.n)) + 1, paye: 0, mode: "", ...data }; S.courses.push(c); }
+  S.courses.sort((a,b) => a.date.localeCompare(b.date));
+  save(); toast(id ? "Course modifiée" : `Course n° ${c.n} créée`); showCourse(c); refresh();
+}
+function delCourse(id) { if (!confirm("Supprimer définitivement cette course ?")) return; S.courses = S.courses.filter(c => c.id !== id); save(); closeDrawer(); toast("Course supprimée"); refresh(); }
+
+/* ============================================================
+   Agenda
+   ============================================================ */
+let agRef = new Date(), agMode = "semaine";
+function viewAgenda(el) {
+  const monday = addDays(agRef, -((agRef.getDay() + 6) % 7)); monday.setHours(0,0,0,0);
+  const days = [...Array(7)].map((_, i) => addDays(monday, i));
+  const label = agMode === "semaine" ? `${days[0].getDate()} ${MOIS[days[0].getMonth()]} – ${days[6].getDate()} ${MOIS[days[6].getMonth()]} ${days[6].getFullYear()}` : `${MOIS_L[agRef.getMonth()]} ${agRef.getFullYear()}`;
+  const wk = S.courses.filter(c => c.statut !== "annulee" && D(c.date) >= days[0] && D(c.date) < addDays(days[6], 1));
+  el.innerHTML = `<div class="toolbar">
+      <button class="btn btn-line btn-sm" onclick="agMove(-1)">‹</button><button class="btn btn-line btn-sm" onclick="agRef=new Date();route()">Aujourd’hui</button><button class="btn btn-line btn-sm" onclick="agMove(1)">›</button>
+      <b style="font-size:19px;font-weight:500;margin-left:6px">${label}</b>
+      ${agMode === "semaine" ? `<span style="color:var(--ink-3);font-size:14px">· ${wk.length} courses · ${eur(wk.reduce((s,c)=>s+c.prix,0))} · ${wk.reduce((s,c)=>s+(c.km||0),0)} km</span>` : ""}
+      <span class="spacer"></span>
+      <div class="seg"><button class="${agMode==="semaine"?"on":""}" onclick="agMode='semaine';route()">Semaine</button><button class="${agMode==="mois"?"on":""}" onclick="agMode='mois';route()">Mois</button></div>
+      <button class="btn btn-ghost btn-sm" onclick="editIndispo()">+ Indisponibilité</button>
+      <button class="btn btn-ghost btn-sm" onclick="toast('Lien iCal copié : abonnez-vous depuis votre téléphone');navigator.clipboard?.writeText('https://marty.example.com/agenda.ics?k=demo')">Synchroniser (iCal)</button>
+    </div>
+    <div style="display:flex;gap:16px;font-size:13px;color:var(--ink-2);margin-bottom:10px"><span><span class="chip c-confirmee">Confirmée</span></span><span class="chip c-demande">À confirmer</span><span class="chip c-terminee">Terminée</span><span style="display:inline-flex;align-items:center;gap:6px"><i style="width:18px;height:12px;background:repeating-linear-gradient(45deg,#EDE6D7 0 3px,#E3DAC7 3px 6px);display:inline-block;border-left:2px solid var(--ink-3)"></i>Indisponible</span><span style="color:var(--ink-3);font-style:italic">Cliquez sur un créneau vide pour créer une course.</span></div>
+    <div id="cal"></div>`;
+  agMode === "semaine" ? weekView(document.getElementById("cal"), days) : monthView(document.getElementById("cal"));
+}
+function agMove(n) { agRef = agMode === "semaine" ? addDays(agRef, 7*n) : new Date(agRef.getFullYear(), agRef.getMonth() + n, 1); route(); }
+const H0 = 5, H1 = 24, PX = 46;
+function weekView(host, days) {
+  const now = today();
+  let html = `<div class="cal"><div class="dh" style="border-left:0"></div>${days.map(d => `<div class="dh ${sameDay(d, now) ? "today" : ""}"><small>${JOURS[d.getDay()]}</small><b>${d.getDate()}</b></div>`).join("")}`;
+  html += `<div class="hcol">${[...Array(H1-H0)].map((_, i) => `<div class="hl">${i ? (H0+i) + " h" : ""}</div>`).join("")}</div>`;
+  days.forEach(d => {
+    const evs = S.courses.filter(c => sameDay(D(c.date), d));
+    const ind = S.indispos.filter(x => dayIso(D(x.debut)) <= dayIso(d) && dayIso(D(x.fin)) >= dayIso(d));
+    let inner = "";
+    ind.forEach(x => {
+      const s = sameDay(D(x.debut), d) ? D(x.debut).getHours() + D(x.debut).getMinutes()/60 : H0;
+      const e = sameDay(D(x.fin), d) ? D(x.fin).getHours() + D(x.fin).getMinutes()/60 : H1;
+      const top = Math.max(0, (s - H0)) * PX, h = Math.max(20, (Math.min(e, H1) - Math.max(s, H0)) * PX);
+      inner += `<div class="ev indispo" style="top:${top}px;height:${h}px" onclick="event.stopPropagation();editIndispo('${x.id}')"><b>Indisponible</b>${esc(x.lib)}</div>`;
+    });
+    evs.forEach(c => {
+      const s = D(c.date).getHours() + D(c.date).getMinutes()/60; const dur = Math.max(30, c.min || 30) / 60;
+      const top = Math.max(0, s - H0) * PX, h = Math.max(34, Math.min(dur, H1 - s) * PX - 2);
+      inner += `<div class="ev ${c.statut}" style="top:${top}px;height:${h}px" title="${esc(cliName(c.client))} · ${esc(c.from)} → ${esc(c.to)}" onclick="event.stopPropagation();openCourse('${c.id}')"><b>${hm(c.date)} · ${eur(c.prix)}</b>${esc(cli(c.client).nom)}<br>${esc(c.to)}</div>`;
+    });
+    if (sameDay(d, now) && now.getHours() >= H0) inner += `<div class="now-line" style="top:${(now.getHours() + now.getMinutes()/60 - H0) * PX}px"></div>`;
+    html += `<div class="day ${sameDay(d, now) ? "today" : ""}" data-d="${dayIso(d)}" style="height:${(H1-H0)*PX}px">${inner}</div>`;
+  });
+  host.innerHTML = html + `</div>`;
+  host.querySelectorAll(".day").forEach(col => col.addEventListener("click", e => {
+    const y = e.clientY - col.getBoundingClientRect().top; const h = H0 + Math.floor(y / PX * 2) / 2;
+    editCourse(null, { date: `${col.dataset.d}T${pad(Math.floor(h))}:${h % 1 ? "30" : "00"}` });
+  }));
+}
+function monthView(host) {
+  const first = new Date(agRef.getFullYear(), agRef.getMonth(), 1); const start = addDays(first, -((first.getDay() + 6) % 7));
+  const now = today();
+  let html = `<div class="month">${["lun.","mar.","mer.","jeu.","ven.","sam.","dim."].map(j => `<div class="mh">${j}</div>`).join("")}`;
+  for (let i = 0; i < 42; i++) {
+    const d = addDays(start, i); const evs = S.courses.filter(c => sameDay(D(c.date), d) && c.statut !== "annulee").sort((a,b) => a.date.localeCompare(b.date));
+    const ind = S.indispos.some(x => dayIso(D(x.debut)) <= dayIso(d) && dayIso(D(x.fin)) >= dayIso(d));
+    const col = { confirmee: "var(--green)", demande: "var(--brass)", terminee: "var(--ink-3)" };
+    html += `<div class="mc ${d.getMonth() !== agRef.getMonth() ? "out" : ""} ${sameDay(d, now) ? "today" : ""}" onclick="agRef=new Date('${dayIso(d)}T12:00');agMode='semaine';route()"><span class="d">${d.getDate()}</span>${evs.length ? `<span style="float:right;color:var(--ink-3)" class="num">${eur(evs.reduce((s,c)=>s+c.prix,0))}</span>` : ""}
+      ${ind ? `<div class="it" style="border-color:var(--ink-3);color:var(--ink-3);font-style:italic">indisponible</div>` : ""}
+      ${evs.slice(0,3).map(c => `<div class="it" style="border-color:${col[c.statut]}">${hm(c.date)} ${esc(cli(c.client).nom)}</div>`).join("")}${evs.length > 3 ? `<div style="color:var(--ink-3);margin-top:2px">+${evs.length-3} autres</div>` : ""}</div>`;
+  }
+  host.innerHTML = html + "</div>";
+}
+function editIndispo(id) {
+  const x = id ? S.indispos.find(i => i.id === id) : { debut: at(1, 12), fin: at(1, 14), lib: "" };
+  openDrawer(id ? "Indisponibilité" : "Nouvelle indisponibilité", `<form id="if" class="fg">
+    <div class="f"><label>Motif</label><input name="lib" value="${esc(x.lib)}" placeholder="Repos, garage, rendez-vous…"></div>
+    <div class="fg fg2"><div class="f"><label>Début</label><input type="datetime-local" name="debut" value="${x.debut}"></div><div class="f"><label>Fin</label><input type="datetime-local" name="fin" value="${x.fin}"></div></div>
+    <p style="font-size:14px;color:var(--ink-3);font-style:italic">Ces créneaux sont bloqués à la réservation sur le site.</p></form>`,
+    `${id ? `<button class="btn btn-danger" onclick="S.indispos=S.indispos.filter(i=>i.id!=='${id}');save();closeDrawer();route()">Supprimer</button><span class="spacer"></span>` : ""}<button class="btn" onclick="saveIndispo('${id||""}')">Enregistrer</button>`);
+}
+function saveIndispo(id) { const o = Object.fromEntries(new FormData(document.getElementById("if")).entries()); if (id) Object.assign(S.indispos.find(i => i.id === id), o); else S.indispos.push({ id: uid(), ...o }); save(); closeDrawer(); route(); toast("Créneau bloqué"); }
+
+/* ============================================================
+   Carte & tarif
+   ============================================================ */
+let calc = { A: null, B: null, route: null };
+function viewCarte(el) {
+  el.innerHTML = `<div class="mapwrap">
+    <div>
+      <div class="bon">
+        <div class="bon-head"><h3>Calculer un trajet</h3><span>sans engagement</span></div>
+        <div class="fg" style="margin-top:14px">
+          <div class="f ac"><label>Départ</label><input id="inA" autocomplete="off" placeholder="Adresse, gare, aéroport…"><div class="ac-list" id="acA"></div>
+            <div class="quick">${PLACES.slice(0,7).map(p => `<button onclick="pick('A','${p.k}')">${esc(p.label.replace("Roissy-CDG, terminal ", "CDG T").split(",")[0])}</button>`).join("")}</div></div>
+          <div style="text-align:center;margin:-6px 0"><button class="btn btn-ghost btn-sm" onclick="swapAB()" title="Inverser">⇅ inverser</button></div>
+          <div class="f ac"><label>Arrivée</label><input id="inB" autocomplete="off" placeholder="Adresse, gare, aéroport…"><div class="ac-list" id="acB"></div>
+            <div class="quick">${PLACES.map(p => `<button onclick="pick('B','${p.k}')">${esc(p.label.replace("Roissy-CDG, terminal ", "CDG T").split(",")[0])}</button>`).join("")}</div></div>
+          <div class="fg fg2"><div class="f"><label>Date et heure</label><input type="datetime-local" id="cDate" value="${at(1, 9)}"></div>
+            <div class="f"><label>Type</label><select id="cType">${Object.entries(TYPES).map(([k,l]) => `<option value="${k}">${l}</option>`).join("")}</select></div></div>
+          <div class="fg fg3"><div class="f"><label>Passagers</label><input type="number" id="cPax" value="1" min="1" max="8"></div><div class="f"><label>Attente (h)</label><input type="number" id="cWait" value="0" min="0" step="0.5"></div><div class="f" id="hWrap"><label>Heures (dispo.)</label><input type="number" id="cHours" value="3" min="3"></div></div>
+          <div style="display:flex;gap:18px"><label class="check"><input type="checkbox" id="cAR"> Aller-retour</label><label class="check"><input type="checkbox" id="cSiege"> Siège enfant</label></div>
+        </div>
+      </div>
+      <div class="bon" style="margin-top:18px" id="result"><div class="empty">Choisissez un départ et une arrivée : la route, la distance et le prix s’affichent ici.</div></div>
+    </div>
+    <div><div id="map"></div><p style="font-size:12.5px;color:var(--ink-3);margin-top:6px;font-style:italic">Itinéraire calculé par OSRM (OpenStreetMap). Le trafic en temps réel n’est pas pris en compte ; la durée est majorée de 20 % aux heures de pointe.</p></div>
+  </div>`;
+  const bindInputs = () => { setupAC("A"); setupAC("B"); ["cDate","cType","cPax","cWait","cHours","cAR","cSiege"].forEach(id => document.getElementById(id).addEventListener("input", renderResult)); };
+  if (typeof L === "undefined") {
+    document.getElementById("map").innerHTML = `<div class="empty" style="padding-top:120px">La carte n’a pas pu se charger (pas de connexion). Le calcul reste possible avec les lieux enregistrés : distance estimée à vol d’oiseau × 1,32.</div>`;
+    bindInputs(); if (calc.A) setPoint("A", calc.A, true); if (calc.B) setPoint("B", calc.B, true);
+    if (calc.A && calc.B) computeRoute(); else renderResult(); return;
+  }
+  const map = L.map("map", { zoomControl: true }).setView([48.8566, 2.3522], 11);
+  window._map = map;
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", { attribution: "&copy; OpenStreetMap, &copy; CARTO", maxZoom: 19 }).addTo(map);
+  // zones tarifaires
+  L.circle([48.8566, 2.3522], { radius: 5600, color: "#173A2E", weight: 1, fillOpacity: .04, dashArray: "4 4" }).addTo(map).bindTooltip("Zone Paris");
+  L.circle([48.8566, 2.3522], { radius: 13000, color: "#B08A4A", weight: 1, fillOpacity: 0, dashArray: "4 4" }).addTo(map).bindTooltip("Petite couronne");
+  [[49.0097, 2.5479, "Roissy-CDG"], [48.7262, 2.3652, "Orly"]].forEach(([a, b, n]) => L.circle([a, b], { radius: 4000, color: "#B08A4A", weight: 1, fillOpacity: .05 }).addTo(map).bindTooltip("Forfait " + n));
+  map.on("click", e => reverse(e.latlng));
+  bindInputs();
+  // restaure le dernier calcul
+  if (calc.A) setPoint("A", calc.A, true); if (calc.B) setPoint("B", calc.B, true);
+  if (calc.A && calc.B) computeRoute(); else renderResult();
+}
+function pinIcon(letter, color) { return L.divIcon({ className: "", html: `<div class="pin" style="background:${color}"><span>${letter}</span></div>`, iconSize: [28, 28], iconAnchor: [14, 28] }); }
+function setPoint(which, p, silent) {
+  calc[which] = p; document.getElementById("in" + which).value = p.label;
+  const map = window._map;
+  if (map) {
+    if (calc["m" + which]) map.removeLayer(calc["m" + which]);
+    calc["m" + which] = L.marker([p.lat, p.lon], { icon: pinIcon(which === "A" ? "A" : "B", which === "A" ? "#173A2E" : "#A8322A"), draggable: true }).addTo(map);
+    calc["m" + which].on("dragend", e => reverse(e.target.getLatLng(), which));
+  }
+  if (!silent) { if (calc.A && calc.B) computeRoute(); else if (map) map.setView([p.lat, p.lon], 13); }
+}
+function pick(which, k) { const p = PLACES.find(x => x.k === k); setPoint(which, { ...p }); }
+function swapAB() { const a = calc.A, b = calc.B; if (!a || !b) return; setPoint("A", b, true); setPoint("B", a, true); computeRoute(); }
+async function reverse(ll, which) {
+  which = which || (!calc.A ? "A" : "B");
+  let label = `${ll.lat.toFixed(4)}, ${ll.lng.toFixed(4)}`;
+  try { const r = await fetch(`https://photon.komoot.io/reverse?lat=${ll.lat}&lon=${ll.lng}&lang=fr`).then(r => r.json()); if (r.features?.[0]) label = fmtPhoton(r.features[0]).label; } catch (e) {}
+  setPoint(which, { label, lat: ll.lat, lon: ll.lng });
+}
+function fmtPhoton(f) {
+  const p = f.properties; const line1 = [p.housenumber, p.street].filter(Boolean).join(" ") || p.name || "";
+  const line2 = [p.postcode, p.city || p.county].filter(Boolean).join(" ");
+  return { label: [p.name && p.street ? p.name : null, line1, line2].filter((x, i, a) => x && a.indexOf(x) === i).join(", "), sub: [p.type, p.state].filter(Boolean).join(" · "), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] };
+}
+function setupAC(which) {
+  const inp = document.getElementById("in" + which), list = document.getElementById("ac" + which); let t, items = [];
+  inp.addEventListener("input", () => {
+    clearTimeout(t); const q = inp.value.trim(); if (q.length < 3) { list.style.display = "none"; return; }
+    const local = PLACES.filter(p => p.label.toLowerCase().includes(q.toLowerCase())).map(p => ({ ...p, sub: "lieu enregistré" }));
+    items = local; draw();
+    t = setTimeout(async () => {
+      try { const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=fr&lat=48.8566&lon=2.3522&bbox=1.4,48.1,3.6,49.6`).then(r => r.json()); items = local.concat(r.features.map(fmtPhoton)); draw(); } catch (e) {}
+    }, 280);
+  });
+  function draw() { list.innerHTML = items.map((it, i) => `<div data-i="${i}">${esc(it.label)}<small>${esc(it.sub || "")}</small></div>`).join(""); list.style.display = items.length ? "block" : "none"; list.querySelectorAll("div").forEach(d => d.onmousedown = () => { setPoint(which, items[+d.dataset.i]); list.style.display = "none"; }); }
+  inp.addEventListener("blur", () => setTimeout(() => list.style.display = "none", 150));
+}
+async function computeRoute() {
+  const { A, B } = calc; const map = window._map;
+  document.getElementById("result").innerHTML = `<div class="empty">Calcul de l’itinéraire…</div>`;
+  let r = null;
+  try {
+    const j = await fetch(`https://router.project-osrm.org/route/v1/driving/${A.lon},${A.lat};${B.lon},${B.lat}?overview=full&geometries=geojson`).then(r => r.json());
+    if (j.routes?.[0]) r = { km: j.routes[0].distance / 1000, min: j.routes[0].duration / 60, geo: j.routes[0].geometry.coordinates.map(([x, y]) => [y, x]), approx: false };
+  } catch (e) {}
+  if (!r) { const km = hav(A, B) * 1.32; r = { km, min: km / 32 * 60 + 6, geo: [[A.lat, A.lon], [B.lat, B.lon]], approx: true }; }
+  calc.route = r;
+  if (map) {
+    if (calc.line) map.removeLayer(calc.line);
+    calc.line = L.polyline(r.geo, { color: "#173A2E", weight: 4, opacity: .85, dashArray: r.approx ? "6 6" : null }).addTo(map);
+    map.fitBounds(calc.line.getBounds(), { padding: [50, 50] });
+  }
+  // type automatique
+  const za = zoneOf(A), zb = zoneOf(B), tsel = document.getElementById("cType");
+  if (tsel.value !== "disposition") tsel.value = [za, zb].some(z => ["cdg","orly","beauvais"].includes(z)) ? "aeroport" : r.km > 60 ? "longue" : "ville";
+  renderResult();
+}
+function currentQuote() {
+  const r = calc.route; if (!r && document.getElementById("cType")?.value !== "disposition") return null;
+  const date = document.getElementById("cDate").value, type = document.getElementById("cType").value;
+  let min = r ? r.min : 0; const h = D(date).getHours(); const pointe = (h >= 7 && h < 10) || (h >= 17 && h < 20); if (pointe) min *= 1.2;
+  return { ...tarifer({ type, za: zoneOf(calc.A), zb: zoneOf(calc.B), km: r ? r.km : 0, min, date, heures: +document.getElementById("cHours").value, attente: +document.getElementById("cWait").value, ar: document.getElementById("cAR").checked, siege: document.getElementById("cSiege").checked }), km: r ? r.km : 0, min, pointe, type, date, approx: r?.approx };
+}
+function renderResult() {
+  const box = document.getElementById("result"); if (!box) return;
+  document.getElementById("hWrap").style.opacity = document.getElementById("cType").value === "disposition" ? 1 : .4;
+  const q = currentQuote(); if (!q) return;
+  const za = zoneOf(calc.A), zb = zoneOf(calc.B); const fuel = q.km * 6.2 / 100 * 1.78; const ar = document.getElementById("cAR").checked;
+  box.innerHTML = `<div class="bon-head"><h3>Le prix</h3><span>${q.mode}${q.nuit ? " · nuit" : ""}</span></div>
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:14px">
+      <div><div class="big-price">${eur(q.total)}</div><div style="font-size:13.5px;color:var(--ink-3);margin-top:6px">${eur2(q.ht)} HT · TVA ${S.reglages.tva} % ${eur2(q.tva)}<br>acompte ${S.reglages.acomptePct} % : <b class="num" style="color:var(--ink);font-weight:500">${eur2(q.acompte)}</b></div></div>
+      <div class="stamp"><span>PRIX<b>FIXE</b>${q.mode === "Forfait" ? "forfait" : "annoncé"}</span></div>
+    </div>
+    <div class="metric"><div><small>Distance${ar ? " (aller)" : ""}</small><b>${q.km ? q.km.toFixed(1).replace(".", ",") + " km" : "—"}</b></div><div><small>Durée${q.pointe ? " (pointe)" : ""}</small><b>${q.min ? (q.min >= 60 ? Math.floor(q.min/60) + " h " + pad(Math.round(q.min%60)) : Math.round(q.min) + " min") : "—"}</b></div><div><small>Prix au km</small><b>${q.km ? eur2(Math.round(q.total / (q.km * (ar ? 2 : 1)))) : "—"}</b></div></div>
+    <div style="margin-top:10px">${q.lignes.map(([l, v]) => `<div class="row" style="font-size:14px"><span>${esc(l)}</span><b class="num">${eur2(v)}</b></div>`).join("")}</div>
+    <p style="font-size:13px;color:var(--ink-3);margin-top:10px;line-height:1.5">Zones : ${za ? ZONES[za] : "hors grille"} → ${zb ? ZONES[zb] : "hors grille"}. Coût carburant estimé ${eur2(Math.round(fuel*100*(ar?2:1)))}, marge brute ≈ ${eur(Math.round(q.total/(1+S.reglages.tva/100) - fuel*100*(ar?2:1)))}.${q.approx ? " <b>Distance estimée à vol d’oiseau (routage indisponible).</b>" : ""}</p>
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn" style="flex:1;justify-content:center" onclick="calcToCourse()">Créer la course</button><button class="btn btn-line" style="flex:1;justify-content:center" onclick="calcToDevis()">Faire un devis</button></div>
+    <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;margin-top:6px" onclick="copyQuote()">Copier le prix pour un SMS</button>`;
+}
+function calcToCourse() {
+  const q = currentQuote(); if (!q) return;
+  editCourse(null, { date: q.date, type: q.type, from: calc.A?.label || "", to: calc.B?.label || (q.type === "disposition" ? "Mise à disposition" : ""), km: Math.round(q.km * (document.getElementById("cAR").checked ? 2 : 1)), min: Math.round(q.type === "disposition" ? +document.getElementById("cHours").value * 60 : q.min), prix: q.total, pax: +document.getElementById("cPax").value, siege: document.getElementById("cSiege").checked, source: "tel" });
+}
+function calcToDevis() {
+  const q = currentQuote(); if (!q) return;
+  const d = newDevis({ objet: `${calc.A?.label.split(",")[0] || ""} → ${calc.B?.label.split(",")[0] || ""}, ${dshort(q.date)} à ${hm(q.date)}`, lignes: q.lignes.map(([lib, v]) => ({ lib, qte: 1, pu: v })) });
+  // arrondi : on reporte l'écart d'arrondi sur la première ligne
+  const sum = d.lignes.reduce((s, l) => s + l.pu, 0); if (d.lignes[0]) d.lignes[0].pu += q.total - sum;
+  save(); go("devis/" + d.id);
+}
+function copyQuote() { const q = currentQuote(); const txt = `Bonjour, pour ${calc.A?.label.split(",")[0]} → ${calc.B?.label.split(",")[0]} le ${dshort(q.date)} à ${hm(q.date)} : ${eur(q.total)} TTC, prix fixe. Acompte de ${eur2(q.acompte)} pour réserver. Marty`; navigator.clipboard?.writeText(txt); toast("Message copié"); }
+
+/* ============================================================
+   Devis
+   ============================================================ */
+const DST = { brouillon: ["Brouillon", "c-terminee"], envoye: ["Envoyé", "c-demande"], accepte: ["Accepté", "c-confirmee"], refuse: ["Refusé", "c-annulee"] };
+const devTot = d => d.lignes.reduce((s, l) => s + l.qte * l.pu, 0);
+function newDevis(o) {
+  const y = today().getFullYear(); const max = Math.max(0, ...S.devis.map(d => +d.n.split("-")[2] || 0));
+  const d = { id: uid(), n: `D-${y}-${pad(max + 1).padStart(3, "0")}`, client: S.clients[0].id, date: iso(today()), validite: 15, statut: "brouillon", objet: "", lignes: [{ lib: "", qte: 1, pu: 0 }], courseN: null, ...o };
+  S.devis.unshift(d); return d;
+}
+function viewDevis(el, id) {
+  if (id) return devisEditor(el, S.devis.find(d => d.id === id));
+  const tot = s => S.devis.filter(d => d.statut === s).reduce((a, d) => a + devTot(d), 0);
+  const acc = S.devis.filter(d => d.statut === "accepte").length, dec = S.devis.filter(d => d.statut === "accepte" || d.statut === "refuse").length;
+  el.innerHTML = `<div class="grid g4" style="margin-bottom:20px">
+      <div class="card kpi"><span>En attente de réponse</span><b>${eur(tot("envoye"))}</b><small>${S.devis.filter(d=>d.statut==="envoye").length} devis envoyé(s)</small></div>
+      <div class="card kpi"><span>Brouillons</span><b>${eur(tot("brouillon"))}</b><small>${S.devis.filter(d=>d.statut==="brouillon").length} à finaliser</small></div>
+      <div class="card kpi"><span>Acceptés</span><b>${eur(tot("accepte"))}</b><small>${acc} devis</small></div>
+      <div class="card kpi"><span>Taux de transformation</span><b>${dec ? Math.round(acc/dec*100) : 0} %</b><small>sur les devis tranchés</small></div>
+    </div>
+    <div class="toolbar"><span class="spacer"></span><button class="btn" onclick="const d=newDevis();save();go('devis/'+d.id)">+ Nouveau devis</button></div>
+    <div class="card"><table><thead><tr><th>N°</th><th>Date</th><th>Client</th><th>Objet</th><th>Validité</th><th class="r">Montant TTC</th><th>Statut</th></tr></thead><tbody>
+    ${S.devis.map(d => { const exp = addDays(D(d.date), d.validite); const late = d.statut === "envoye" && exp < today(); return `<tr class="click" onclick="go('devis/${d.id}')"><td class="num">${d.n}</td><td>${dshort(d.date)}</td><td>${esc(cliName(d.client))}<small>${esc(cli(d.client).societe||"")}</small></td><td>${esc(d.objet || "—")}</td><td class="${late ? "down" : ""}">${late ? "expiré le " : "jusqu’au "}${dshort(iso(exp))}</td><td class="r num">${eur(devTot(d))}</td><td><span class="chip ${DST[d.statut][1]}">${DST[d.statut][0]}</span></td></tr>`; }).join("")}
+    </tbody></table></div>`;
+}
+function devisEditor(el, d) {
+  if (!d) return go("devis");
+  const E = S.reglages.entreprise, cl = cli(d.client), tot = devTot(d), ht = Math.round(tot / (1 + S.reglages.tva/100));
+  el.innerHTML = `<div class="toolbar no-print"><button class="btn btn-ghost btn-sm" onclick="go('devis')">‹ Tous les devis</button><span class="chip ${DST[d.statut][1]}">${DST[d.statut][0]}</span><span class="spacer"></span>
+      <button class="btn btn-ghost btn-sm" onclick="window.print()">Imprimer / PDF</button>
+      ${d.statut === "brouillon" ? `<button class="btn btn-line btn-sm" onclick="devSet('${d.id}','envoye','Devis envoyé par e-mail à ${esc(cl.email)}')">Envoyer au client</button>` : ""}
+      ${d.statut === "envoye" ? `<button class="btn btn-line btn-sm" onclick="devSet('${d.id}','envoye','Relance envoyée')">Relancer</button><button class="btn btn-danger btn-sm" onclick="devSet('${d.id}','refuse','Devis marqué refusé')">Refusé</button><button class="btn btn-sm" onclick="devSet('${d.id}','accepte','Devis accepté')">Accepté</button>` : ""}
+      ${d.statut === "accepte" && !d.courseN ? `<button class="btn btn-sm" onclick="devToCourse('${d.id}')">Transformer en course</button>` : ""}
+      ${d.courseN ? `<span style="font-size:14px;color:var(--ink-3)">→ bon n° ${d.courseN}</span>` : ""}
+      <button class="btn btn-ghost btn-sm" onclick="if(confirm('Supprimer ce devis ?')){S.devis=S.devis.filter(x=>x.id!=='${d.id}');save();go('devis')}">Supprimer</button>
+    </div>
+    <div class="grid" style="grid-template-columns:420px 1fr;align-items:start">
+      <div class="card no-print"><div class="card-h"><h3>Rédiger</h3></div><div class="card-b fg" id="dform">
+        <div class="f"><label>Client</label><select data-k="client">${S.clients.map(x => `<option value="${x.id}" ${x.id===d.client?"selected":""}>${esc(cliName(x.id))}</option>`).join("")}</select></div>
+        <div class="f"><label>Objet</label><input data-k="objet" value="${esc(d.objet)}"></div>
+        <div class="fg fg2"><div class="f"><label>Date</label><input type="date" data-k="date" value="${d.date.slice(0,10)}"></div><div class="f"><label>Validité (jours)</label><input type="number" data-k="validite" value="${d.validite}"></div></div>
+        <div class="f"><label>Lignes (prix TTC unitaires)</label>
+          <table class="lines-ed"><tbody>${d.lignes.map((l, i) => `<tr><td style="width:56%"><input data-l="${i}" data-f="lib" value="${esc(l.lib)}" placeholder="Désignation"></td><td style="width:14%"><input type="number" data-l="${i}" data-f="qte" value="${l.qte}"></td><td style="width:22%"><input type="number" step="0.01" data-l="${i}" data-f="pu" value="${l.pu/100}"></td><td><button class="x" style="font-size:18px" onclick="devDelLine('${d.id}',${i})">×</button></td></tr>`).join("")}</tbody></table>
+          <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="devAddLine('${d.id}')">+ Ligne</button>
+            <button class="btn btn-ghost btn-sm" onclick="devAddLine('${d.id}','Heure d’attente',${S.reglages.attenteHeure})">+ Attente</button>
+            <button class="btn btn-ghost btn-sm" onclick="devAddLine('${d.id}','Mise à disposition, heure',${S.reglages.dispositionHeure})">+ Heure dispo.</button>
+            <button class="btn btn-ghost btn-sm" onclick="devAddLine('${d.id}','Péages',0)">+ Péages</button></div>
+        </div>
+        <p style="font-size:13.5px;color:var(--ink-3);font-style:italic">Pour partir d’un trajet réel, utilisez <a href="#/carte">Carte &amp; tarif</a> puis « Faire un devis ».</p>
+      </div></div>
+      <div class="doc">
+        <div class="dh"><div><div class="wm" style="padding:0;color:var(--green)"><span class="crest">M</span><b>Marty</b></div><div style="font-size:13px;color:var(--ink-3);margin-top:6px;line-height:1.5">${esc(E.nom)}, ${esc(E.forme)}<br>SIRET ${esc(E.siret)} · ${esc(E.tel)}</div></div>
+          <div class="meta"><h2>Devis</h2><span class="num">N° ${esc(d.n)}</span><br>du ${dfull(d.date)}<br>valable ${d.validite} jours</div></div>
+        <div class="parties"><div><h5>Prestataire</h5>${esc(E.nom)}<br>${esc(E.adresse)}<br>${esc(E.email)}<br>Exploitant VTC, inscription REVTC</div><div><h5>Client</h5>${esc(cliName(d.client))}${cl.societe ? `<br>${esc(cl.societe)}` : ""}<br>${esc(cl.adresse||"")}<br>${esc(cl.email||"")}</div></div>
+        ${d.objet ? `<p style="margin-bottom:14px"><b style="font-weight:600">Objet :</b> ${esc(d.objet)}</p>` : ""}
+        <table><thead><tr><th>Désignation</th><th class="r">Qté</th><th class="r">P.U. TTC</th><th class="r">Total TTC</th></tr></thead><tbody>
+          ${d.lignes.map(l => `<tr><td>${esc(l.lib || "—")}</td><td class="r num">${l.qte}</td><td class="r num">${eur2(l.pu)}</td><td class="r num">${eur2(l.qte*l.pu)}</td></tr>`).join("")}
+        </tbody></table>
+        <div class="tot"><div class="row"><span>Total HT</span><b class="num">${eur2(ht)}</b></div><div class="row"><span>TVA ${S.reglages.tva} %</span><b class="num">${eur2(tot-ht)}</b></div><div class="row"><span>Total TTC</span><b class="num">${eur2(tot)}</b></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:30px">
+          <div style="font-size:14px;line-height:1.7">Acompte à la commande : <b class="num">${eur2(Math.round(tot*S.reglages.acomptePct/100))}</b> (${S.reglages.acomptePct} %)<br>Solde : à bord ou par virement<br><span style="color:var(--ink-3)">Bon pour accord, date et signature :</span><div style="width:220px;border-bottom:1px dotted var(--ink-3);height:44px"></div></div>
+          <div class="stamp ${d.statut === "accepte" ? "green" : ""}"><span>${d.statut === "accepte" ? "BON<b>POUR</b>accord" : d.statut === "refuse" ? "DEVIS<b>REFUSÉ</b>" : "PRIX<b>FIXE</b>sans compteur"}</span></div>
+        </div>
+        <div class="fine">Prix fixes, toutes taxes comprises (TVA ${S.reglages.tva} %, transport de voyageurs). Annulation gratuite jusqu’à 4 heures avant la prise en charge ; au-delà, l’acompte reste acquis. Transport sur réservation préalable uniquement (VTC). ${esc(E.nom)} · SIRET ${esc(E.siret)} · TVA ${esc(E.tvaIntra)}.</div>
+      </div>
+    </div>`;
+  el.querySelectorAll("[data-k]").forEach(i => i.addEventListener("change", () => { const k = i.dataset.k; d[k] = k === "validite" ? +i.value : k === "date" ? i.value + "T10:00" : i.value; save(); devisEditor(el, d); }));
+  el.querySelectorAll("[data-l]").forEach(i => i.addEventListener("change", () => { const l = d.lignes[+i.dataset.l], f = i.dataset.f; l[f] = f === "lib" ? i.value : f === "pu" ? Math.round(+i.value * 100) : +i.value; save(); devisEditor(el, d); }));
+}
+function devSet(id, st, msg) { S.devis.find(d => d.id === id).statut = st; save(); toast(msg); route(); }
+function devAddLine(id, lib = "", pu = 0) { S.devis.find(d => d.id === id).lignes.push({ lib, qte: 1, pu }); save(); route(); }
+function devDelLine(id, i) { const d = S.devis.find(d => d.id === id); d.lignes.splice(i, 1); if (!d.lignes.length) d.lignes.push({ lib: "", qte: 1, pu: 0 }); save(); route(); }
+function devToCourse(id) {
+  const d = S.devis.find(x => x.id === id);
+  const n = Math.max(...S.courses.map(x => x.n)) + 1;
+  S.courses.push({ id: uid(), n, client: d.client, date: at(7, 9), type: "longue", from: cli(d.client).adresse || "", to: d.objet, km: 0, min: 120, prix: devTot(d), pax: 1, bags: 0, vol: "", notes: `Depuis le devis ${d.n}`, statut: "confirmee", source: "devis", siege: false, paye: 0, mode: "" });
+  d.courseN = n; save(); toast(`Course n° ${n} créée : pensez à ajuster la date`); go("courses");
+}
+
+/* ============================================================
+   Factures & paiements
+   ============================================================ */
+let pFilter = "tout";
+function viewPaiements(el, focusId) {
+  const fact = S.courses.filter(c => c.statut === "terminee" || (c.statut === "annulee" && c.paye)).sort((a,b) => b.date.localeCompare(a.date));
+  const mr = monthRange(0);
+  const enc = S.courses.filter(c => inRange(c.date, mr)).reduce((s, c) => s + c.paye, 0);
+  const imp = fact.filter(c => reste(c) > 0);
+  const acomptes = S.courses.filter(c => c.statut === "confirmee" && c.paye).reduce((s, c) => s + c.paye, 0);
+  const byMode = {}; S.courses.filter(c => inRange(c.date, mr) && c.paye).forEach(c => byMode[c.mode||"carte"] = (byMode[c.mode||"carte"]||0) + c.paye);
+  const list = fact.filter(c => pFilter === "tout" || (pFilter === "impaye" ? reste(c) > 0 : reste(c) === 0));
+  const fn = c => `F-${D(c.date).getFullYear()}-${c.n}`;
+  el.innerHTML = `<div class="grid g4" style="margin-bottom:20px">
+      <div class="card kpi"><span>Encaissé ce mois</span><b>${eur(enc)}</b><small>${Object.entries(byMode).map(([m, v]) => `${MODES[m].toLowerCase()} ${eur(v)}`).join(" · ") || "—"}</small></div>
+      <div class="card kpi"><span>Impayés</span><b class="${imp.length ? "down" : ""}">${eur(imp.reduce((s,c)=>s+reste(c),0))}</b><small>${imp.length} facture(s) · plus ancienne ${imp.length ? dshort(imp[imp.length-1].date) : "—"}</small></div>
+      <div class="card kpi"><span>Acomptes reçus (à venir)</span><b>${eur(acomptes)}</b><small>courses confirmées non réalisées</small></div>
+      <div class="card kpi"><span>TVA collectée, ${MOIS_L[mr[0].getMonth()]}</span><b>${eur2(S.courses.filter(c => c.statut==="terminee" && inRange(c.date, mr)).reduce((s,c)=>s + c.prix - Math.round(c.prix/(1+S.reglages.tva/100)), 0))}</b><small>à ${S.reglages.tva} %, sur les courses réalisées</small></div>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 440px;align-items:start">
+      <div>
+        <div class="toolbar"><div class="seg">${[["tout","Toutes"],["impaye","Non soldées"],["paye","Payées"]].map(([k,l]) => `<button class="${pFilter===k?"on":""}" onclick="pFilter='${k}';route()">${l}</button>`).join("")}</div><span class="spacer"></span>
+          <button class="btn btn-ghost btn-sm" onclick="exportFactures()">Export comptable (CSV)</button>
+          ${imp.length ? `<button class="btn btn-line btn-sm" onclick="toast('${imp.length} relance(s) envoyée(s) par e-mail')">Relancer tous les impayés</button>` : ""}</div>
+        <div class="card"><table><thead><tr><th>Facture</th><th>Date</th><th>Client</th><th class="r">TTC</th><th class="r">Payé</th><th>Mode</th><th>État</th></tr></thead><tbody>
+          ${list.map(c => `<tr class="click" onclick="go('paiements/${c.id}')" style="${c.id===focusId?"background:var(--cream-2)":""}"><td class="num">${fn(c)}</td><td>${dshort(c.date)}</td><td>${esc(cliName(c.client))}</td><td class="r num">${eur2(c.statut==="annulee" ? c.paye : c.prix)}</td><td class="r num">${eur2(c.paye)}</td><td>${MODES[c.mode||""]}</td>
+            <td>${c.statut === "annulee" ? '<span class="chip c-terminee">Frais d’annulation</span>' : reste(c) ? `<span class="chip c-annulee">Reste ${eur(reste(c))}</span>` : '<span class="chip c-confirmee">Payée</span>'}</td></tr>`).join("")}
+        </tbody></table></div>
+      </div>
+      <div id="invoice">${focusId ? "" : `<div class="card"><div class="card-h"><h3>Paiement en ligne</h3><small>Stripe</small></div><div class="card-b" style="font-size:14.5px;line-height:1.6">
+        <div class="row"><span>Compte</span><b>Connecté · mode test</b></div><div class="row"><span>Acompte à la réservation</span><b>${S.reglages.acomptePct} %</b></div><div class="row"><span>Prochain virement</span><b class="num">${eur2(Math.round(acomptes*0.4))} · ${dshort(iso(addDays(today(),2)))}</b></div><div class="row"><span>Frais Stripe (mois)</span><b class="num">${eur2(1180)}</b></div>
+        <p style="margin-top:12px;color:var(--ink-3);font-style:italic">Sélectionnez une facture pour l’afficher, l’imprimer ou envoyer un lien de paiement.</p></div></div>`}</div>
+    </div>`;
+  if (focusId) { const c = S.courses.find(x => x.id === focusId); if (c) renderInvoice(c, fn(c)); }
+}
+function renderInvoice(c, n) {
+  const E = S.reglages.entreprise, cl = cli(c.client), ttc = c.statut === "annulee" ? c.paye : c.prix, ht = Math.round(ttc / (1 + S.reglages.tva/100));
+  document.getElementById("invoice").innerHTML = `
+    <div class="toolbar no-print"><button class="btn btn-ghost btn-sm" onclick="go('paiements')">Fermer</button><span class="spacer"></span><button class="btn btn-ghost btn-sm" onclick="window.print()">Imprimer / PDF</button><button class="btn btn-line btn-sm" onclick="toast('Facture envoyée à ${esc(cl.email)}')">Envoyer</button>${reste(c) ? `<button class="btn btn-sm" onclick="encaisser('${c.id}','carte')">Encaisser</button>` : ""}</div>
+    <div class="doc" style="padding:30px 30px;min-height:0;font-size:13.5px">
+      <div class="dh"><div class="wm" style="padding:0;color:var(--green)"><span class="crest">M</span><b>Marty</b></div><div class="meta"><h2 style="font-size:26px">Facture</h2><span class="num">${n}</span><br>${dfull(c.date)}</div></div>
+      <div class="parties" style="font-size:13px"><div><h5>Prestataire</h5>${esc(E.nom)}<br>SIRET ${esc(E.siret)}</div><div><h5>Client</h5>${esc(cliName(c.client))}${cl.societe ? `<br>${esc(cl.societe)}` : ""}<br>${esc(cl.adresse||"")}</div></div>
+      <table><thead><tr><th>Prestation</th><th class="r">TTC</th></tr></thead><tbody><tr><td>${c.statut === "annulee" ? "Frais d’annulation tardive, " : ""}${TYPES[c.type]}, bon n° ${c.n}<small>${esc(c.from)} → ${esc(c.to)} · ${dshort(c.date)} ${hm(c.date)} · ${c.km} km</small></td><td class="r num">${eur2(ttc)}</td></tr></tbody></table>
+      <div class="tot" style="width:240px"><div class="row"><span>Total HT</span><b class="num">${eur2(ht)}</b></div><div class="row"><span>TVA ${S.reglages.tva} %</span><b class="num">${eur2(ttc-ht)}</b></div><div class="row"><span>Total TTC</span><b class="num">${eur2(ttc)}</b></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px"><div style="line-height:1.7">Réglé : <b class="num">${eur2(c.paye)}</b> (${MODES[c.mode||""].toLowerCase()})<br>Reste dû : <b class="num ${reste(c)?"down":""}">${eur2(reste(c))}</b>${reste(c) ? `<br>IBAN ${esc(E.iban)}` : ""}</div>
+        <div class="stamp ${reste(c) ? "" : "green"}" style="width:80px;height:80px"><span>${reste(c) ? "À<b>RÉGLER</b>" : "PAYÉ<b>✓</b>merci"}</span></div></div>
+      <div class="fine">TVA ${S.reglages.tva} % – transport de voyageurs. Pénalités de retard : 3 fois le taux d’intérêt légal ; indemnité forfaitaire de recouvrement 40 € (clients professionnels).</div>
+    </div>
+    ${reste(c) ? `<div class="card" style="margin-top:14px"><div class="card-b"><b style="font-weight:600">Lien de paiement</b><div style="display:flex;gap:8px;margin-top:8px"><input class="search" style="flex:1;width:auto" readonly value="https://pay.example.com/marty/${c.n}"><button class="btn btn-sm" onclick="lienPaiement('${c.id}')">Copier</button></div><p style="font-size:13px;color:var(--ink-3);margin-top:6px">Carte, Apple Pay, Google Pay. Le paiement est rapproché automatiquement.</p></div></div>` : ""}`;
+}
+function exportFactures() {
+  const rows = [["Facture","Date","Client","Société","HT","TVA","TTC","Payé","Mode"]].concat(S.courses.filter(c => c.statut === "terminee").map(c => { const ht = Math.round(c.prix/(1+S.reglages.tva/100)); return [`F-${D(c.date).getFullYear()}-${c.n}`, c.date.slice(0,10), cliName(c.client), cli(c.client).societe || "", (ht/100).toFixed(2), ((c.prix-ht)/100).toFixed(2), (c.prix/100).toFixed(2), (c.paye/100).toFixed(2), MODES[c.mode||""]]; }));
+  download("factures.csv", rows);
+}
+
+/* ============================================================
+   Clients (CRM)
+   ============================================================ */
+let clQ = "", clT = "";
+function clientStats(id) {
+  const cs = S.courses.filter(c => c.client === id && c.statut !== "annulee");
+  const past = cs.filter(c => D(c.date) <= today());
+  return { n: past.length, ca: past.reduce((s, c) => s + c.prix, 0), last: past.length ? past[past.length-1].date : null, next: cs.find(c => D(c.date) > today()), du: cs.reduce((s, c) => s + (c.statut === "terminee" ? reste(c) : 0), 0) };
+}
+function viewClients(el, id) {
+  if (id) return clientCard(el, id);
+  const list = S.clients.filter(c => (!clT || c.type === clT || c.tags.includes(clT)) && (!clQ || (cliName(c.id) + c.societe + c.email + c.tel).toLowerCase().includes(clQ.toLowerCase())))
+    .map(c => ({ c, s: clientStats(c.id) })).sort((a, b) => b.s.ca - a.s.ca);
+  const tags = [...new Set(S.clients.flatMap(c => c.tags))];
+  el.innerHTML = `<div class="toolbar"><div class="seg"><button class="${!clT?"on":""}" onclick="clT='';route()">Tous</button><button class="${clT==="particulier"?"on":""}" onclick="clT='particulier';route()">Particuliers</button><button class="${clT==="pro"?"on":""}" onclick="clT='pro';route()">Professionnels</button></div>
+      ${tags.filter(t => t !== "pro").map(t => `<button class="tag" style="cursor:pointer;${clT===t?"background:var(--green);color:var(--cream)":""}" onclick="clT='${esc(t)}';route()">${esc(t)}</button>`).join("")}
+      <input class="search" id="clq" placeholder="Nom, société, téléphone…" value="${esc(clQ)}"><span class="spacer"></span>
+      <button class="btn btn-ghost btn-sm" onclick="download('clients.csv',[['Nom','Société','Type','Téléphone','E-mail','Courses','CA']].concat(S.clients.map(c=>{const s=clientStats(c.id);return [cliName(c.id),c.societe,c.type,c.tel,c.email,s.n,(s.ca/100).toFixed(2)]})))">Exporter</button>
+      <button class="btn" onclick="editClient()">+ Nouveau client</button></div>
+    <div class="card"><table><thead><tr><th>Client</th><th>Contact</th><th>Étiquettes</th><th class="r">Courses</th><th class="r">CA cumulé</th><th>Dernière course</th><th>Prochaine</th></tr></thead><tbody>
+      ${list.map(({ c, s }) => `<tr class="click" onclick="go('clients/${c.id}')"><td><div class="who"><div class="avatar">${esc(initials(c))}</div><div>${esc(cliName(c.id))}<small>${esc(c.societe || (c.type === "pro" ? "Professionnel" : "Particulier"))}</small></div></div></td>
+        <td class="num">${esc(c.tel)}<small>${esc(c.email)}</small></td><td>${c.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</td><td class="r num">${s.n}</td><td class="r num">${eur(s.ca)}${s.du ? `<small class="down">${eur(s.du)} dû</small>` : ""}</td><td>${s.last ? dshort(s.last) : "—"}</td><td>${s.next ? dshort(s.next.date) : "—"}</td></tr>`).join("")}
+    </tbody></table></div>`;
+  const q = el.querySelector("#clq"); q.oninput = e => { clQ = e.target.value; const pos = q.selectionStart; route(); const n = document.getElementById("clq"); n.focus(); n.setSelectionRange(pos, pos); };
+}
+function clientCard(el, id) {
+  const c = S.clients.find(x => x.id === id); if (!c) return go("clients");
+  const s = clientStats(id); const cs = S.courses.filter(x => x.client === id).sort((a,b) => b.date.localeCompare(a.date));
+  const ds = S.devis.filter(d => d.client === id);
+  c.journal = c.journal || [{ date: c.cree, txt: "Fiche créée" }];
+  const events = [...cs.map(x => ({ date: x.date, txt: `Course n° ${x.n} · ${esc(x.to)} · ${eur(x.prix)} · ${STATUTS[x.statut].toLowerCase()}` })), ...ds.map(d => ({ date: d.date, txt: `Devis ${d.n} · ${eur(devTot(d))} · ${DST[d.statut][0].toLowerCase()}` })), ...c.journal].sort((a,b) => b.date.localeCompare(a.date));
+  const freq = s.n > 1 ? Math.round((D(cs.filter(x=>x.statut!=="annulee" && D(x.date)<=today())[0]?.date) - D(cs[cs.length-1].date)) / 864e5 / (s.n - 1)) : null;
+  el.innerHTML = `<div class="toolbar"><button class="btn btn-ghost btn-sm" onclick="go('clients')">‹ Tous les clients</button><span class="spacer"></span>
+      <button class="btn btn-line btn-sm" onclick="editCourse(null,{client:'${id}',from:${JSON.stringify(c.adresse).replace(/"/g,"&quot;")}})">+ Course</button>
+      <button class="btn btn-line btn-sm" onclick="const d=newDevis({client:'${id}'});save();go('devis/'+d.id)">+ Devis</button>
+      <button class="btn btn-ghost btn-sm" onclick="editClient('${id}')">Modifier</button></div>
+    <div class="grid" style="grid-template-columns:360px 1fr;align-items:start">
+      <div class="card"><div class="card-b">
+        <div class="who"><div class="avatar" style="width:56px;height:56px;font-size:22px">${esc(initials(c))}</div><div><h2 style="font-size:24px;font-weight:500">${esc(cliName(id))}</h2><span style="color:var(--ink-3)">${esc(c.societe || (c.type === "pro" ? "Professionnel" : "Particulier"))}</span></div></div>
+        <div style="margin-top:12px">${c.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+        <div class="sect sc">Coordonnées</div>
+        <div class="row"><span>Téléphone</span><b class="num"><a href="tel:${esc(c.tel)}">${esc(c.tel)}</a></b></div>
+        <div class="row"><span>E-mail</span><b><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></b></div>
+        <div class="row"><span>Adresse habituelle</span><b>${esc(c.adresse || "—")}</b></div>
+        <div class="row"><span>Client depuis</span><b>${MOIS_L[D(c.cree).getMonth()]} ${D(c.cree).getFullYear()}</b></div>
+        <div class="sect sc">Préférences &amp; notes</div>
+        <textarea id="cnotes" style="width:100%;min-height:90px;border:1px solid var(--rule);padding:8px;font-style:italic;background:#fff">${esc(c.notes)}</textarea>
+        <button class="btn btn-ghost btn-sm" onclick="S.clients.find(x=>x.id==='${id}').notes=document.getElementById('cnotes').value;save();toast('Notes enregistrées')">Enregistrer les notes</button>
+      </div></div>
+      <div>
+        <div class="grid g4">
+          <div class="card kpi"><span>Courses réalisées</span><b>${s.n}</b></div>
+          <div class="card kpi"><span>CA cumulé</span><b>${eur(s.ca)}</b></div>
+          <div class="card kpi"><span>Panier moyen</span><b>${eur(s.n ? Math.round(s.ca/s.n) : 0)}</b></div>
+          <div class="card kpi"><span>${s.du ? "Reste dû" : "Fréquence"}</span><b class="${s.du?"down":""}">${s.du ? eur(s.du) : freq ? "tous les " + freq + " j" : "—"}</b></div>
+        </div>
+        <div class="grid g2" style="margin-top:20px;align-items:start">
+          <div class="card"><div class="card-h"><h3>Courses</h3><small>${cs.length}</small></div><div class="card-b" style="padding-top:4px">${cs.slice(0, 8).map(runRow).join("") || `<div class="empty">Aucune course.</div>`}</div></div>
+          <div class="card"><div class="card-h"><h3>Journal</h3><small>appels, notes, historique</small></div><div class="card-b">
+            <div style="display:flex;gap:6px;margin-bottom:14px"><input class="search" id="jtxt" style="flex:1;width:auto" placeholder="Ajouter une note d’appel…"><button class="btn btn-sm" onclick="addJournal('${id}')">Ajouter</button></div>
+            <div class="timeline">${events.slice(0, 14).map(e => `<div><small>${dshort(e.date)} ${D(e.date).getFullYear() !== today().getFullYear() ? D(e.date).getFullYear() : ""}</small>${e.txt}</div>`).join("")}</div></div></div>
+        </div>
+      </div>
+    </div>`;
+}
+function addJournal(id) { const t = document.getElementById("jtxt").value.trim(); if (!t) return; const c = S.clients.find(x => x.id === id); c.journal = c.journal || []; c.journal.push({ date: iso(today()), txt: esc(t) }); save(); route(); }
+function editClient(id) {
+  const c = id ? S.clients.find(x => x.id === id) : { civ: "M.", prenom: "", nom: "", tel: "", email: "", type: "particulier", societe: "", adresse: "", tags: [], notes: "" };
+  openDrawer(id ? "Modifier le client" : "Nouveau client", `<form id="clf" class="fg">
+    <div class="fg" style="grid-template-columns:90px 1fr 1fr"><div class="f"><label>Civilité</label><select name="civ">${["M.","Mme",""].map(x => `<option ${x===c.civ?"selected":""}>${x}</option>`).join("")}</select></div><div class="f"><label>Prénom</label><input name="prenom" value="${esc(c.prenom)}"></div><div class="f"><label>Nom</label><input name="nom" value="${esc(c.nom)}"></div></div>
+    <div class="fg fg2"><div class="f"><label>Téléphone</label><input name="tel" value="${esc(c.tel)}"></div><div class="f"><label>E-mail</label><input name="email" value="${esc(c.email)}"></div></div>
+    <div class="fg fg2"><div class="f"><label>Type</label><select name="type"><option value="particulier" ${c.type==="particulier"?"selected":""}>Particulier</option><option value="pro" ${c.type==="pro"?"selected":""}>Professionnel</option></select></div><div class="f"><label>Société</label><input name="societe" value="${esc(c.societe)}"></div></div>
+    <div class="f"><label>Adresse habituelle</label><input name="adresse" value="${esc(c.adresse)}"></div>
+    <div class="f"><label>Étiquettes (séparées par des virgules)</label><input name="tags" value="${esc(c.tags.join(", "))}" placeholder="fidèle, VIP, siège enfant…"></div>
+    <div class="f"><label>Préférences</label><textarea name="notes">${esc(c.notes)}</textarea></div></form>`,
+    `${id ? `<button class="btn btn-danger" onclick="if(confirm('Supprimer ce client ?')){S.clients=S.clients.filter(x=>x.id!=='${id}');save();closeDrawer();go('clients')}">Supprimer</button><span class="spacer"></span>` : ""}<button class="btn" onclick="saveClient('${id||""}')">Enregistrer</button>`);
+}
+function saveClient(id) {
+  const o = Object.fromEntries(new FormData(document.getElementById("clf")).entries()); o.tags = o.tags.split(",").map(t => t.trim()).filter(Boolean);
+  if (!o.nom) return toast("Le nom est obligatoire");
+  if (id) Object.assign(S.clients.find(x => x.id === id), o); else { id = uid(); S.clients.push({ id, cree: iso(today()), ...o }); }
+  save(); closeDrawer(); toast("Client enregistré"); go("clients/" + id); route();
+}
+
+/* ============================================================
+   Dépenses & résultat
+   ============================================================ */
+function viewCompta(el) {
+  const months = [-2, -1, 0].map(o => monthRange(o));
+  const rowsM = months.map(r => {
+    const ca = S.courses.filter(c => c.statut === "terminee" && inRange(c.date, r)).reduce((s, c) => s + c.prix, 0);
+    const cancel = S.courses.filter(c => c.statut === "annulee" && inRange(c.date, r)).reduce((s, c) => s + c.paye, 0);
+    const dep = S.depenses.filter(d => inRange(d.date, r)); const depT = dep.reduce((s, d) => s + d.ttc, 0);
+    const km = S.courses.filter(c => c.statut === "terminee" && inRange(c.date, r)).reduce((s, c) => s + (c.km||0), 0);
+    const caHT = Math.round((ca + cancel) / (1 + S.reglages.tva/100)), depHT = Math.round(depT / 1.2);
+    return { r, ca: ca + cancel, caHT, depT, depHT, res: caHT - depHT, km, dep };
+  });
+  const cur = rowsM[2]; const cats = {}; cur.dep.forEach(d => cats[d.cat] = (cats[d.cat]||0) + d.ttc);
+  const allDep = S.depenses.slice().sort((a,b) => b.date.localeCompare(a.date));
+  el.innerHTML = `<div class="grid g4" style="margin-bottom:20px">
+      <div class="card kpi"><span>CA HT, ${MOIS_L[cur.r[0].getMonth()]}</span><b>${eur(cur.caHT)}</b><small>${eur(cur.ca)} TTC encaissables</small></div>
+      <div class="card kpi"><span>Dépenses HT</span><b>${eur(cur.depHT)}</b><small>${cur.dep.length} justificatifs</small></div>
+      <div class="card kpi"><span>Résultat avant charges sociales</span><b class="${cur.res<0?"down":"up"}">${eur(cur.res)}</b><small>marge ${cur.caHT ? Math.round(cur.res/cur.caHT*100) : 0} %</small></div>
+      <div class="card kpi"><span>Coût par km parcouru</span><b>${cur.km ? eur2(Math.round(cur.depHT/cur.km)) : "—"}</b><small>${cur.km} km facturés ce mois</small></div>
+    </div>
+    <div class="grid g2" style="align-items:start">
+      <div class="card"><div class="card-h"><h3>Compte de résultat simplifié</h3><small>HT</small></div><div class="card-b"><table><thead><tr><th></th>${rowsM.map(m => `<th class="r">${MOIS_L[m.r[0].getMonth()]}</th>`).join("")}</tr></thead><tbody>
+        <tr><td>Chiffre d’affaires</td>${rowsM.map(m => `<td class="r num">${eur(m.caHT)}</td>`).join("")}</tr>
+        ${Object.keys(DEP).filter(k => S.depenses.some(d => d.cat === k)).map(k => `<tr><td style="padding-left:24px;color:var(--ink-2)">${DEP[k]}</td>${rowsM.map(m => `<td class="r num" style="color:var(--ink-2)">${(() => { const v = m.dep.filter(d => d.cat === k).reduce((s,d)=>s+d.ttc,0); return v ? "− " + eur(Math.round(v/1.2)) : "—"; })()}</td>`).join("")}</tr>`).join("")}
+        <tr><td><b style="font-weight:600">Résultat</b></td>${rowsM.map(m => `<td class="r num ${m.res<0?"down":""}" style="font-weight:600;border-top:1px solid var(--ink)">${eur(m.res)}</td>`).join("")}</tr>
+        <tr><td style="color:var(--ink-3)">Cotisations estimées (≈ 22 %)</td>${rowsM.map(m => `<td class="r num" style="color:var(--ink-3)">− ${eur(Math.max(0, Math.round(m.res*0.22)))}</td>`).join("")}</tr>
+        <tr><td style="color:var(--ink-3)">TVA nette à reverser</td>${rowsM.map(m => `<td class="r num" style="color:var(--ink-3)">${eur((m.ca - m.caHT) - (m.depT - m.depHT))}</td>`).join("")}</tr>
+      </tbody></table><p style="font-size:13px;color:var(--ink-3);margin-top:10px;font-style:italic">Estimation indicative, TVA sur dépenses calculée à 20 %. À valider avec votre expert-comptable.</p></div></div>
+      <div class="card"><div class="card-h"><h3>Dépenses de ${MOIS_L[cur.r[0].getMonth()]}</h3><small>par poste, TTC</small></div><div class="card-b">${Object.entries(cats).sort((a,b) => b[1]-a[1]).map(([k, v]) => `<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${DEP[k]}</span><span class="num">${eur(v)}</span></div><div class="meter"><i style="width:${v/cur.depT*100}%;background:var(--brass)"></i></div></div>`).join("")}</div></div>
+    </div>
+    <div class="toolbar" style="margin-top:24px"><h3 style="font-size:19px;font-style:italic;font-weight:600">Toutes les dépenses</h3><span class="spacer"></span><button class="btn btn-ghost btn-sm" onclick="download('depenses.csv',[['Date','Poste','Libellé','TTC']].concat(S.depenses.map(d=>[d.date.slice(0,10),DEP[d.cat],d.lib,(d.ttc/100).toFixed(2)])))">Exporter</button><button class="btn" onclick="editDep()">+ Dépense</button></div>
+    <div class="card"><table><thead><tr><th>Date</th><th>Poste</th><th>Libellé</th><th class="r">TTC</th><th class="r">TVA récup.</th><th>Justificatif</th></tr></thead><tbody>
+      ${allDep.map(d => `<tr class="click" onclick="editDep('${d.id}')"><td>${dshort(d.date)}</td><td><span class="tag">${DEP[d.cat]}</span></td><td>${esc(d.lib)}</td><td class="r num">${eur2(d.ttc)}</td><td class="r num" style="color:var(--ink-3)">${eur2(d.ttc - Math.round(d.ttc/1.2))}</td><td style="color:var(--ink-3);font-size:13.5px">${d.cat === "assurance" || d.cat === "vehicule" ? "prélèvement" : "photo ✓"}</td></tr>`).join("")}
+    </tbody></table></div>`;
+}
+function editDep(id) {
+  const d = id ? S.depenses.find(x => x.id === id) : { date: iso(today()), cat: "carburant", lib: "", ttc: 0 };
+  openDrawer(id ? "Dépense" : "Nouvelle dépense", `<form id="df" class="fg">
+    <div class="fg fg2"><div class="f"><label>Date</label><input type="date" name="date" value="${d.date.slice(0,10)}"></div><div class="f"><label>Poste</label><select name="cat">${Object.entries(DEP).map(([k,l]) => `<option value="${k}" ${k===d.cat?"selected":""}>${l}</option>`).join("")}</select></div></div>
+    <div class="f"><label>Libellé</label><input name="lib" value="${esc(d.lib)}"></div>
+    <div class="f"><label>Montant TTC (€)</label><input type="number" step="0.01" name="ttc" value="${d.ttc/100}"></div>
+    <div class="f"><label>Justificatif</label><input type="file" accept="image/*,application/pdf" style="padding-top:7px"></div></form>`,
+    `${id ? `<button class="btn btn-danger" onclick="S.depenses=S.depenses.filter(x=>x.id!=='${id}');save();closeDrawer();route()">Supprimer</button><span class="spacer"></span>` : ""}<button class="btn" onclick="saveDep('${id||""}')">Enregistrer</button>`);
+}
+function saveDep(id) { const o = Object.fromEntries(new FormData(document.getElementById("df")).entries()); const v = { date: o.date + "T09:00", cat: o.cat, lib: o.lib, ttc: Math.round(+o.ttc * 100) }; if (id) Object.assign(S.depenses.find(x => x.id === id), v); else S.depenses.push({ id: uid(), ...v }); save(); closeDrawer(); route(); toast("Dépense enregistrée"); }
+
+/* ============================================================
+   Véhicule & documents
+   ============================================================ */
+function viewVehicule(el) {
+  const v = S.vehicule, now = today();
+  const entretien = S.depenses.filter(d => d.cat === "entretien" || d.cat === "lavage").sort((a,b) => b.date.localeCompare(a.date));
+  el.innerHTML = `<div class="grid" style="grid-template-columns:400px 1fr;align-items:start">
+    <div class="card"><div class="card-h"><h3>La voiture</h3><small>${esc(v.plaque)}</small></div><div class="card-b">
+      <div style="height:150px;background:repeating-linear-gradient(90deg,var(--cream-2) 0 1px,transparent 1px 18px),var(--cream-2);border:1px solid var(--rule);display:flex;align-items:flex-end;padding:10px 12px;font-style:italic;color:var(--ink-3);font-size:13.5px">Photo de la voiture</div>
+      <div class="row" style="margin-top:10px"><span>Modèle</span><b>${esc(v.modele)}</b></div>
+      <div class="row"><span>Couleur, places</span><b>${esc(v.couleur)} · ${v.places}</b></div>
+      <div class="row"><span>Kilométrage</span><b class="num">${v.km.toLocaleString("fr-FR")} km</b></div>
+      <div class="f" style="margin-top:12px"><label>Relevé du compteur</label><div style="display:flex;gap:6px"><input type="number" id="kmIn" value="${v.km}" style="flex:1"><button class="btn btn-sm" onclick="S.vehicule.km=+document.getElementById('kmIn').value;save();route();toast('Kilométrage mis à jour')">OK</button></div></div>
+      <div class="sect sc">Prochaine révision</div>
+      <div style="display:flex;justify-content:space-between;font-size:14px"><span>${v.km.toLocaleString("fr-FR")} km</span><span class="num">${v.prochaineRevision.toLocaleString("fr-FR")} km</span></div>
+      <div class="meter"><i style="width:${Math.min(100, (1 - (v.prochaineRevision - v.km)/15000)*100)}%;background:var(--brass)"></i></div>
+      <p style="font-size:14px;margin-top:6px">dans ${(v.prochaineRevision - v.km).toLocaleString("fr-FR")} km · environ ${Math.round((v.prochaineRevision - v.km) / 2600)} mois au rythme actuel</p>
+      <div class="sect sc">Entretien &amp; lavages récents</div>
+      ${entretien.slice(0, 5).map(d => `<div class="row" style="font-size:14px"><span>${dshort(d.date)}</span><b>${esc(d.lib)} · <span class="num">${eur(d.ttc)}</span></b></div>`).join("")}
+    </div></div>
+    <div class="card"><div class="card-h"><h3>Documents &amp; échéances</h3><button class="btn btn-ghost btn-sm" onclick="editDoc()">+ Document</button></div><div class="card-b" style="padding-top:0">
+      ${S.docs.slice().sort((a,b) => a.echeance.localeCompare(b.echeance)).map(d => { const j = Math.round((D(d.echeance) - now) / 864e5); const st = j < 0 ? ["Expiré", "c-annulee"] : j < 21 ? ["À renouveler", "c-annulee"] : j < 60 ? ["Bientôt", "c-demande"] : ["À jour", "c-confirmee"];
+        return `<div class="doc-row"><div><b style="font-weight:600">${esc(d.nom)}</b><div style="font-size:13.5px;color:var(--ink-3)">${esc(d.ref)}</div></div><div>${dshort(d.echeance + "T12:00")} ${D(d.echeance).getFullYear()}<div style="font-size:13px;color:var(--ink-3)">${j < 0 ? "il y a " + -j : "dans " + j} jours</div></div><div><span class="chip ${st[1]}">${st[0]}</span></div><div><button class="btn btn-ghost btn-sm" onclick="editDoc('${d.id}')">Modifier</button></div></div>`; }).join("")}
+      <p style="font-size:13.5px;color:var(--ink-3);font-style:italic;margin-top:12px">Un rappel par e-mail et SMS est envoyé 30 jours puis 7 jours avant chaque échéance.</p>
+    </div></div></div>`;
+}
+function editDoc(id) {
+  const d = id ? S.docs.find(x => x.id === id) : { nom: "", ref: "", echeance: dayIso(addDays(today(), 365)) };
+  openDrawer(id ? "Document" : "Nouveau document", `<form id="docf" class="fg"><div class="f"><label>Nom</label><input name="nom" value="${esc(d.nom)}"></div><div class="f"><label>Référence</label><input name="ref" value="${esc(d.ref)}"></div><div class="f"><label>Échéance</label><input type="date" name="echeance" value="${d.echeance}"></div><div class="f"><label>Fichier</label><input type="file" style="padding-top:7px"></div></form>`,
+    `${id ? `<button class="btn btn-danger" onclick="S.docs=S.docs.filter(x=>x.id!=='${id}');save();closeDrawer();route()">Supprimer</button><span class="spacer"></span>` : ""}<button class="btn" onclick="const o=Object.fromEntries(new FormData(document.getElementById('docf')).entries());${id ? `Object.assign(S.docs.find(x=>x.id==='${id}'),o)` : "S.docs.push({id:uid(),...o})"};save();closeDrawer();route();toast('Document enregistré')">Enregistrer</button>`);
+}
+
+/* ============================================================
+   Tarifs & réglages
+   ============================================================ */
+function viewReglages(el) {
+  const r = S.reglages, zk = Object.keys(ZONES);
+  const num = (k, lbl, unit, cents = true, step = 0.5) => `<div class="f"><label>${lbl}</label><div style="display:flex;align-items:center;gap:6px"><input type="number" step="${step}" data-r="${k}" data-c="${cents ? 1 : 0}" value="${cents ? r[k]/100 : r[k]}" style="flex:1"><span style="color:var(--ink-3);font-size:14px;width:46px">${unit}</span></div></div>`;
+  el.innerHTML = `<div class="grid g2" style="align-items:start">
+    <div class="card"><div class="card-h"><h3>La carte : forfaits par zone</h3><small>TTC, prix de jour</small></div><div class="card-b">
+      <table><thead><tr><th></th>${zk.map(z => `<th class="r">${ZONES[z].replace("Petite couronne","P. couronne")}</th>`).join("")}</tr></thead><tbody>
+      ${zk.map((a, i) => `<tr><td style="font-weight:600">${ZONES[a]}</td>${zk.map((b, j) => { const k = [a, b].sort().join("-"); return j < i ? `<td style="background:var(--cream)"></td>` : `<td class="r"><input type="number" data-g="${k}" value="${r.grille[k]/100}" style="width:72px;height:32px;border:1px solid var(--rule);text-align:right;padding:0 6px;background:#fff"></td>`; }).join("")}</tr>`).join("")}
+      </tbody></table>
+      <p style="font-size:13.5px;color:var(--ink-3);margin-top:10px;font-style:italic">Ces prix alimentent le site public (« La carte, prix nets ») et le calculateur. Hors zones, on applique le tarif au kilomètre.</p>
+    </div></div>
+    <div class="grid">
+      <div class="card"><div class="card-h"><h3>Tarif au kilomètre &amp; options</h3></div><div class="card-b fg fg2">
+        ${num("priseEnCharge", "Prise en charge", "€")}${num("prixKm", "Prix au kilomètre", "€/km", true, 0.05)}${num("minimum", "Course minimum", "€")}${num("attenteHeure", "Attente", "€/h")}
+        ${num("dispositionHeure", "Mise à disposition", "€/h")}${num("dispositionMin", "Minimum dispo.", "h", false, 1)}${num("nuitPct", "Supplément nuit", "%", false, 1)}${num("arRemisePct", "Remise aller-retour", "%", false, 1)}
+        ${num("nuitDebut", "Nuit à partir de", "h", false, 1)}${num("nuitFin", "Jusqu’à", "h", false, 1)}${num("siege", "Siège enfant", "€")}
+      </div></div>
+      <div class="card"><div class="card-h"><h3>Paiement &amp; facturation</h3></div><div class="card-b fg fg2">
+        ${num("acomptePct", "Acompte à la réservation", "%", false, 5)}${num("tva", "TVA", "%", false, 0.5)}${num("objectifMois", "Objectif de CA mensuel", "€", true, 100)}
+        <div class="f"><label>Annulation gratuite jusqu’à</label><select><option>4 heures avant</option><option>12 heures avant</option><option>24 heures avant</option></select></div>
+      </div></div>
+      <div class="card"><div class="card-h"><h3>L’entreprise</h3><small>mentions sur devis et factures</small></div><div class="card-b fg fg2">
+        ${Object.entries({ nom: "Raison sociale", forme: "Forme", siret: "SIRET", tvaIntra: "TVA intracom.", adresse: "Adresse", tel: "Téléphone", email: "E-mail", iban: "IBAN" }).map(([k, l]) => `<div class="f"><label>${l}</label><input data-e="${k}" value="${esc(r.entreprise[k])}"></div>`).join("")}
+      </div></div>
+      <div class="card"><div class="card-h"><h3>Notifications</h3></div><div class="card-b" style="display:flex;flex-direction:column;gap:10px">
+        <label class="check"><input type="checkbox" checked> SMS au client à la confirmation</label>
+        <label class="check"><input type="checkbox" checked> SMS la veille avec la plaque et le numéro</label>
+        <label class="check"><input type="checkbox" checked> M’alerter sur WhatsApp à chaque nouvelle demande</label>
+        <label class="check"><input type="checkbox" checked> Facture envoyée automatiquement après la course</label>
+        <label class="check"><input type="checkbox"> Demander un avis Google le lendemain</label>
+      </div></div>
+    </div></div>`;
+  el.querySelectorAll("[data-r]").forEach(i => i.addEventListener("change", () => { r[i.dataset.r] = i.dataset.c === "1" ? Math.round(+i.value * 100) : +i.value; save(); toast("Réglage enregistré"); }));
+  el.querySelectorAll("[data-g]").forEach(i => i.addEventListener("change", () => { r.grille[i.dataset.g] = Math.round(+i.value * 100); save(); toast("Forfait mis à jour"); }));
+  el.querySelectorAll("[data-e]").forEach(i => i.addEventListener("change", () => { r.entreprise[i.dataset.e] = i.value; save(); toast("Enregistré"); }));
+}
+
+/* ============================================================
+   Recherche globale
+   ============================================================ */
+document.getElementById("gsearch").addEventListener("keydown", e => {
+  if (e.key !== "Enter") return; const q = e.target.value.trim(); if (!q) return;
+  const c = S.clients.find(x => (cliName(x.id) + x.societe + x.tel).toLowerCase().includes(q.toLowerCase()));
+  const co = S.courses.find(x => String(x.n) === q.replace(/\D/g, ""));
+  if (co && /^\D*\d{3,5}$/.test(q)) { openCourse(co.id); return; }
+  if (c) { go("clients/" + c.id); return; }
+  cFilter = { st: "tout", q, type: "" }; go("courses"); route();
+});
+
+load(); badges(); route();
+</script>
+</body>
+</html>

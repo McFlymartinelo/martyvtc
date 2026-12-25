@@ -22,6 +22,13 @@ export const tarifs = {
   siegeEnfantCents: 0,
   dispositionHeureCents: 7000,
   dispositionMinimumHeures: 3,
+  // Hors grille (trajets que les forfaits ne couvrent pas) : prise en charge + kilomètres.
+  priseEnChargeCents: 1000,
+  prixKmCents: 190,
+  courseMinimumCents: 3500,
+  attenteHeureCents: 4000,
+  retourRemisePourcent: 10,
+  tvaPourcent: 10,
   // Clé = zones triées alphabétiquement, montant en centimes.
   grille: {
     "banlieue-banlieue": 3800,

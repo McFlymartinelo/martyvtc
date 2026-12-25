@@ -2,8 +2,6 @@ export const brand = {
   name: "Marty",
   legalName: "Marty VTC",
   tagline: "Le trajet, sans le théâtre.",
-  headline: "Vous n'avez pas besoin d'une app.",
-  headlineAccent: "Vous avez besoin d'un chauffeur.",
   description:
     "Chauffeur VTC indépendant. Ponctuel, discret, véhicule premium. Réservation en quelques secondes — sans plateforme, sans surprise.",
   logo: "/logo.svg",
@@ -35,11 +33,6 @@ export const brand = {
   },
   paiementAvantCourse: true,
   acomptePourcent: 30,
-  stats: {
-    trajets: 128,
-    note: 4.9,
-    ponctualite: 99,
-  },
 } as const;
 
 export type Brand = typeof brand;

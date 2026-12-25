@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { brand } from "@/config/brand";
 import { legal } from "@/config/legal";
+import { chargerReglages } from "@/lib/reglages";
 import { LegalShell } from "@/components/legal/LegalShell";
 import { LegalField } from "@/components/ui/LegalField";
 
 export const metadata: Metadata = { title: "Politique de confidentialité" };
 
-export default function ConfidentialitePage() {
+export default async function ConfidentialitePage() {
+  const { entreprise: e } = await chargerReglages();
   return (
     <LegalShell
       eyebrow="RGPD"
@@ -15,7 +17,7 @@ export default function ConfidentialitePage() {
     >
       <h2>Responsable du traitement</h2>
       <p>
-        <LegalField value={legal.exploitant.nom} />, {brand.contact.email}, est responsable du traitement des données
+        <LegalField value={e.nom} />, {brand.contact.email}, est responsable du traitement des données
         collectées sur ce site.
       </p>
 

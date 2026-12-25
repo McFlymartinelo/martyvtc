@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { brand } from "@/config/brand";
-import { legal } from "@/config/legal";
+import { chargerReglages } from "@/lib/reglages";
 import { tarifs } from "@/config/tarifs";
 import { LegalShell } from "@/components/legal/LegalShell";
 import { LegalField } from "@/components/ui/LegalField";
 
 export const metadata: Metadata = { title: "Conditions générales de vente" };
 
-export default function CgvPage() {
+export default async function CgvPage() {
+  const { entreprise: e, tarifs: t } = await chargerReglages();
   return (
     <LegalShell
       eyebrow="Conditions"
@@ -18,8 +19,8 @@ export default function CgvPage() {
       <h2>1. Objet et prestataire</h2>
       <p>
         Les présentes conditions régissent les prestations de transport de personnes avec chauffeur (VTC) proposées
-        par <LegalField value={legal.exploitant.nom} />, titulaire de la carte professionnelle VTC n°{" "}
-        <LegalField value={legal.activite.carteVtc} />, via le site {brand.name}.
+        par <LegalField value={e.nom} />, titulaire de la carte professionnelle VTC n°{" "}
+        <LegalField value={e.carteVtc} />, via le site {brand.name}.
       </p>
 
       <h2>2. Réservation</h2>
@@ -41,8 +42,8 @@ export default function CgvPage() {
         ) : (
           <>La totalité du montant estimé est réglée en ligne par carte bancaire au moment de la réservation.</>
         )}{" "}
-        Un supplément de {tarifs.supplementNuitPourcent}% s&apos;applique aux courses effectuées entre{" "}
-        {tarifs.nuitDebutHeure}h et {tarifs.nuitFinHeure}h.
+        Un supplément de {t.supplementNuitPourcent}% s&apos;applique aux courses effectuées entre{" "}
+        {t.nuitDebutHeure}h et {t.nuitFinHeure}h.
       </p>
 
       <h2>4. Annulation</h2>
@@ -58,7 +59,7 @@ export default function CgvPage() {
       <h2>5. Responsabilité</h2>
       <p>
         Le prestataire est couvert par une assurance responsabilité civile professionnelle (
-        <LegalField value={legal.activite.assurance} />) couvrant le transport de personnes. Le client s&apos;engage à
+        <LegalField value={e.assurance} />) couvrant le transport de personnes. Le client s&apos;engage à
         respecter les consignes de sécurité du véhicule.
       </p>
 
@@ -72,7 +73,7 @@ export default function CgvPage() {
       <h2>7. Litiges</h2>
       <p>
         En cas de litige, le client peut recourir au médiateur de la consommation :{" "}
-        <LegalField value={legal.mediateur.nom} /> (<LegalField value={legal.mediateur.url} />).
+        <LegalField value={e.mediateurNom} /> (<LegalField value={e.mediateurUrl} />).
       </p>
     </LegalShell>
   );

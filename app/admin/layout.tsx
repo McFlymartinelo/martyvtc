@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { AdminMobileTabs } from "@/components/admin/AdminNav";
-import { AdminTopBar } from "@/components/admin/AdminTopBar";
+import { Sidebar } from "@/components/admin/bureau/Sidebar";
+import { TarifsProvider } from "@/components/providers/TarifsProvider";
+import { prisma } from "@/lib/prisma";
+import { chargerTarifs } from "@/lib/reglages";
 
 export const metadata: Metadata = {
-  title: "Administration",
+  title: "Le bureau",
   robots: { index: false, follow: false },
 };
 
@@ -15,13 +17,21 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     redirect("/connexion?callbackUrl=/admin");
   }
 
+  const [demandes, devisAConvertir, aFacturer, documentsAEcheance, tarifs] = await Promise.all([
+    prisma.reservation.count({ where: { statut: "EN_ATTENTE" } }).catch(() => 0),
+    prisma.devis.count({ where: { statut: "ACCEPTE", reservationId: null } }).catch(() => 0),
+    prisma.reservation.count({ where: { statut: "TERMINEE", factureId: null, montantEstime: { not: null } } }).catch(() => 0),
+    // documents expirés ou à renouveler sous 30 jours
+    prisma.documentPro.count({ where: { echeance: { lt: new Date(Date.now() + 30 * 864e5) } } }).catch(() => 0),
+    chargerTarifs(),
+  ]);
+
   return (
-    <div className="min-h-svh">
-      <AdminTopBar name={session.user.name ?? "Admin"} email={session.user.email ?? ""} />
-      <main id="contenu" className="site-wrap pb-24 pt-6 md:pb-10">
-        {children}
+    <div className="bureau">
+      <Sidebar name={session.user.name ?? session.user.email ?? "Admin"} demandes={demandes} devisAConvertir={devisAConvertir} aFacturer={aFacturer} documentsAEcheance={documentsAEcheance} />
+      <main id="contenu" className="b-main">
+        <TarifsProvider tarifs={tarifs}>{children}</TarifsProvider>
       </main>
-      <AdminMobileTabs />
     </div>
   );
 }

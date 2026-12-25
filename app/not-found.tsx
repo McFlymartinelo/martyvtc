@@ -1,17 +1,11 @@
-import Link from "next/link";
 import { Compass } from "lucide-react";
-import { Logo } from "@/components/brand/Logo";
+import { Coquille } from "@/components/layout/maitre/Coquille";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 
 export default function NotFound() {
   return (
-    <main id="contenu" className="flex min-h-svh flex-col">
-      <div className="site-wrap flex h-16 items-center">
-        <Link href="/" aria-label="Accueil">
-          <Logo />
-        </Link>
-      </div>
-      <div className="site-wrap flex flex-1 flex-col items-center justify-center py-16 text-center">
+    <Coquille>
+      <div className="site-wrap flex flex-col items-center justify-center py-24 text-center">
         <span className="grid h-14 w-14 place-items-center rounded-2xl bg-accent-soft text-accent-strong">
           <Compass className="h-6 w-6" aria-hidden />
         </span>
@@ -27,6 +21,6 @@ export default function NotFound() {
           </ButtonLink>
         </div>
       </div>
-    </main>
+    </Coquille>
   );
 }

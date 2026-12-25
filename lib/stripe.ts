@@ -37,7 +37,7 @@ export async function annulerCheckoutEnAttente(reservationId: string) {
   });
 }
 
-export async function creerSessionCheckout(reservationId: string, email: string) {
+export async function creerSessionCheckout(reservationId: string, email: string | null) {
   const stripe = getStripe();
   const reservation = await prisma.reservation.findUniqueOrThrow({
     where: { id: reservationId },
@@ -78,7 +78,7 @@ export async function creerSessionCheckout(reservationId: string, email: string)
 
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
-    customer_email: email,
+    customer_email: email ?? undefined,
     locale: "fr",
     success_url: `${siteUrl()}/paiement/succes?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${siteUrl()}/paiement/annule?reservation=${reservationId}`,

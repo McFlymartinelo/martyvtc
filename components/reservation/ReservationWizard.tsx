@@ -21,7 +21,8 @@ import {
   Plus,
   UserRound,
 } from "lucide-react";
-import { aeroports, tarifs, zones, type AeroportId, type ZoneId } from "@/config/tarifs";
+import { aeroports, zones, type AeroportId, type ZoneId } from "@/config/tarifs";
+import { useTarifs } from "@/components/providers/TarifsProvider";
 import { brand } from "@/config/brand";
 import { estimerDevis, labelZone, type TypeCourse } from "@/lib/quote";
 import { formatEuros } from "@/lib/utils";
@@ -125,6 +126,7 @@ function asZone(value: string | null, allowed: ZoneId[], fallback: ZoneId): Zone
 }
 
 export function ReservationWizard() {
+  const tarifs = useTarifs();
   const router = useRouter();
   const params = useSearchParams();
   const { status } = useSession();
@@ -211,8 +213,8 @@ export function ReservationWizard() {
         dateHeure,
         heuresDisposition: values.heuresDisposition,
         siegeEnfant,
-      }),
-    [dateHeure, siegeEnfant, typeCourse, values.heuresDisposition, zonesEffectives],
+      }, tarifs),
+    [dateHeure, siegeEnfant, tarifs, typeCourse, values.heuresDisposition, zonesEffectives],
   );
 
   const pickupConseil = useMemo(() => {

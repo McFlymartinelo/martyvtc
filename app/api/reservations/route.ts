@@ -69,7 +69,7 @@ export async function POST(request: Request) {
       }
     }
 
-    await envoyerConfirmationReservation({
+    if (reservation.user.email) await envoyerConfirmationReservation({
       to: reservation.user.email,
       nom: reservation.user.name ?? "client",
       depart: reservation.depart,

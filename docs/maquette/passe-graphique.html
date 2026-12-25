@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marty — passe graphique (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F4F1EA;
+    --paper-2: #EAE6DC;
+    --ink: #0A0A0A;
+    --ink-2: #3D3C38;
+    --ink-3: #6B6A65;
+    --rule: #CFCAC0;
+    --night: #0B0B0A;
+    --night-2: #171715;
+    --night-rule: #2A2A27;
+    --signal: #C6FF3D;
+    --amber: #F2B33D;
+    --sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #D9D5CC; font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+  /* ---------- planche ---------- */
+  .board { width: 1790px; margin: 0 auto; padding: 40px 32px 80px; }
+  .board-head { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; margin-bottom: 28px; border-bottom: 1px solid #B9B4A9; padding-bottom: 14px; }
+  .board-head h1 { font-size: 15px; font-weight: 600; letter-spacing: 0; }
+  .board-head p { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+  .frames { display: grid; grid-template-columns: 1280px 390px; gap: 40px; align-items: start; justify-content: start; }
+  .frame-label { font-family: var(--mono); font-size: 11px; color: var(--ink-3); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .06em; }
+
+  /* ---------- site desktop ---------- */
+  .site { background: var(--paper); width: 1280px; overflow: hidden; box-shadow: 0 1px 0 #B9B4A9; }
+  .wrap { padding: 0 64px; }
+
+  header.top { display: flex; align-items: center; justify-content: space-between; height: 72px; border-bottom: 1px solid var(--rule); }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 22px; letter-spacing: -0.02em; font-stretch: 110%; }
+  .logo i { width: 10px; height: 10px; background: var(--signal); outline: 1.5px solid var(--ink); display: inline-block; }
+  nav.links { display: flex; gap: 32px; font-size: 14.5px; color: var(--ink-2); }
+  nav.links a { color: inherit; text-decoration: none; }
+  nav.links a.on { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); padding-bottom: 4px; }
+  .top-right { display: flex; align-items: center; gap: 22px; }
+  .phone { font-family: var(--mono); font-size: 14px; font-weight: 500; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 20px; background: var(--ink); color: var(--paper); font: 600 14.5px var(--sans); border: 0; border-radius: 4px; text-decoration: none; }
+  .btn-ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+
+  /* hero */
+  .hero { display: grid; grid-template-columns: 1fr 440px; gap: 64px; padding-top: 72px; padding-bottom: 56px; }
+  .kicker { font-family: var(--mono); font-size: 12.5px; color: var(--ink-3); display: flex; gap: 14px; }
+  .kicker b { color: var(--ink); font-weight: 500; }
+  h2.headline { margin-top: 26px; font-size: 76px; line-height: .94; font-weight: 780; letter-spacing: -0.035em; font-stretch: 88%; }
+  h2.headline span { color: var(--ink-3); font-weight: 520; display: block; }
+  .hero-text { margin-top: 30px; max-width: 520px; font-size: 18px; line-height: 1.5; color: var(--ink-2); }
+  .hero-ctas { margin-top: 34px; display: flex; gap: 12px; }
+  .facts { margin-top: 56px; display: flex; gap: 0; border-top: 1px solid var(--ink); max-width: 600px; }
+  .facts div { flex: 1; padding: 14px 18px 0 0; }
+  .facts dt { font-size: 12.5px; color: var(--ink-3); }
+  .facts dd { font-family: var(--mono); font-size: 24px; font-weight: 500; margin-top: 4px; letter-spacing: -0.02em; }
+
+  /* ticket de réservation */
+  .ticket { align-self: start; background: #FFFDF8; border: 1.5px solid var(--ink); border-radius: 6px; position: relative; }
+  .ticket-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 22px; border-bottom: 1.5px solid var(--ink); }
+  .ticket-head strong { font-size: 15px; font-weight: 700; }
+  .ticket-head small { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); }
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--rule); }
+  .tabs span { text-align: center; font-size: 13.5px; padding: 12px 0; color: var(--ink-3); border-right: 1px solid var(--rule); }
+  .tabs span:last-child { border-right: 0; }
+  .tabs span.on { color: var(--ink); font-weight: 650; box-shadow: inset 0 -3px 0 var(--ink); }
+  .route { padding: 6px 22px 0; position: relative; }
+  .stop { display: grid; grid-template-columns: 22px 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px dashed var(--rule); }
+  .stop .dot { width: 11px; height: 11px; border: 2px solid var(--ink); border-radius: 50%; margin-top: 18px; justify-self: center; background: #FFFDF8; position: relative; z-index: 1; }
+  .stop.to .dot { border-radius: 0; background: var(--ink); }
+  .route::before { content: ""; position: absolute; left: 32px; top: 44px; height: 62px; border-left: 1.5px solid var(--ink); }
+  .stop label { font-size: 12px; color: var(--ink-3); display: block; }
+  .stop .val { font-size: 17px; font-weight: 600; margin-top: 3px; }
+  .stop .val em { font-style: normal; font-weight: 400; color: var(--ink-3); font-size: 14px; margin-left: 6px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr 90px; border-bottom: 1px solid var(--rule); margin: 0 22px; }
+  .row2 > div { padding: 14px 0; }
+  .row2 > div + div { padding-left: 14px; border-left: 1px solid var(--rule); }
+  .row2 label { font-size: 12px; color: var(--ink-3); display: block; }
+  .row2 .val { font-family: var(--mono); font-size: 15px; font-weight: 500; margin-top: 4px; }
+  .price { display: flex; justify-content: space-between; align-items: flex-end; padding: 18px 22px 6px; }
+  .price .amount { font-family: var(--mono); font-size: 46px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; }
+  .price .amount sup { font-size: 20px; vertical-align: top; margin-left: 2px; }
+  .price .side { text-align: right; font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
+  .price .side b { color: var(--ink); font-weight: 600; }
+  .fixed-tag { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; font-weight: 600; background: var(--signal); color: var(--ink); padding: 3px 7px; border-radius: 2px; }
+  .ticket .go { margin: 16px 22px 20px; width: calc(100% - 44px); justify-content: space-between; height: 52px; font-size: 15.5px; }
+  .perf { position: relative; height: 0; border-top: 1.5px dashed var(--ink); margin: 0 0; }
+  .perf::before, .perf::after { content: ""; position: absolute; top: -10px; width: 18px; height: 18px; border-radius: 50%; background: var(--paper); border: 1.5px solid var(--ink); }
+  .perf::before { left: -10px; clip-path: inset(0 0 0 50%); }
+  .perf::after { right: -10px; clip-path: inset(0 50% 0 0); }
+  .ticket-foot { padding: 12px 22px 14px; font-size: 12.5px; color: var(--ink-3); display: flex; justify-content: space-between; }
+
+  /* tableau des tarifs */
+  .board-band { background: var(--night); color: #EDEAE2; padding: 64px 0 72px; }
+  .band-head { display: flex; justify-content: space-between; align-items: end; }
+  .band-head h3 { font-size: 40px; font-weight: 750; letter-spacing: -0.03em; font-stretch: 88%; line-height: 1; }
+  .band-head p { max-width: 380px; font-size: 15px; color: #9C9A93; line-height: 1.5; }
+  table.dep { width: 100%; margin-top: 36px; border-collapse: collapse; font-family: var(--mono); }
+  table.dep th { text-align: left; font-weight: 500; font-size: 11.5px; color: #77756F; text-transform: uppercase; letter-spacing: .08em; padding: 0 0 10px; border-bottom: 1px solid var(--night-rule); }
+  table.dep td { padding: 17px 0; border-bottom: 1px solid var(--night-rule); font-size: 17px; }
+  table.dep td.trip { font-family: var(--sans); font-weight: 600; font-size: 19px; letter-spacing: -0.01em; }
+  table.dep td.trip span { color: #77756F; font-weight: 400; margin: 0 10px; }
+  table.dep td.dur { color: #9C9A93; }
+  table.dep td.amt { text-align: right; font-size: 22px; font-weight: 500; color: #fff; }
+  table.dep td.st { width: 140px; padding-left: 28px; }
+  .st-fixe { color: var(--signal); font-size: 12px; font-weight: 600; letter-spacing: .06em; }
+  .st-fixe::before { content: ""; display: inline-block; width: 7px; height: 7px; background: var(--signal); margin-right: 8px; vertical-align: 1px; }
+  .st-h { color: var(--amber); font-size: 12px; font-weight: 600; letter-spacing: .06em; }
+  .band-note { margin-top: 18px; font-family: var(--mono); font-size: 12px; color: #77756F; display: flex; gap: 28px; }
+
+  /* déroulé */
+  .flow { display: grid; grid-template-columns: 380px 1fr; gap: 64px; padding-top: 80px; padding-bottom: 80px; border-bottom: 1px solid var(--rule); }
+  .flow h3, .voices h3 { font-size: 40px; font-weight: 750; letter-spacing: -0.03em; font-stretch: 88%; line-height: 1; }
+  .flow .intro { margin-top: 18px; color: var(--ink-2); font-size: 16px; line-height: 1.55; }
+  .sign { margin-top: 36px; background: #fff; border: 1.5px solid var(--ink); width: 300px; padding: 18px 20px 16px; transform: rotate(-2deg); box-shadow: 6px 6px 0 var(--ink); }
+  .sign small { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); display: flex; justify-content: space-between; }
+  .sign strong { display: block; font-size: 34px; font-weight: 800; letter-spacing: -0.03em; font-stretch: 75%; margin-top: 8px; text-transform: uppercase; }
+  .sign .flight { font-family: var(--mono); font-size: 12px; margin-top: 6px; }
+  .steps { list-style: none; }
+  .steps li { display: grid; grid-template-columns: 120px 1fr; gap: 28px; padding: 22px 0; border-top: 1px solid var(--rule); }
+  .steps li:first-child { border-top: 1.5px solid var(--ink); }
+  .steps time { font-family: var(--mono); font-size: 15px; font-weight: 500; }
+  .steps h4 { font-size: 19px; font-weight: 650; letter-spacing: -0.01em; }
+  .steps p { margin-top: 5px; color: var(--ink-2); font-size: 15px; line-height: 1.55; max-width: 560px; }
+
+  /* avis */
+  .voices { padding-top: 72px; padding-bottom: 80px; }
+  .quotes { margin-top: 36px; display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 0; }
+  .quotes figure { padding: 0 32px; border-left: 1px solid var(--rule); }
+  .quotes figure:first-child { padding-left: 0; border-left: 0; }
+  .quotes blockquote { font-size: 17px; line-height: 1.5; color: var(--ink); }
+  .quotes figure:first-child blockquote { font-size: 24px; line-height: 1.3; font-weight: 500; letter-spacing: -0.015em; }
+  .quotes figcaption { margin-top: 18px; font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+
+  footer.foot { background: var(--paper-2); border-top: 1px solid var(--rule); padding: 36px 0; }
+  footer .wrap { display: flex; justify-content: space-between; font-size: 13.5px; color: var(--ink-3); }
+  footer b { color: var(--ink); font-weight: 650; }
+
+  /* ---------- mobile ---------- */
+  .phone-frame { width: 390px; background: var(--paper); border: 1px solid #B9B4A9; overflow: hidden; }
+  .m-top { height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; border-bottom: 1px solid var(--rule); }
+  .m-top .logo { font-size: 19px; }
+  .m-top .phone { font-size: 13px; }
+  .m-body { padding: 22px 18px 0; }
+  .m-body h2 { font-size: 34px; line-height: .98; font-weight: 780; letter-spacing: -0.03em; font-stretch: 88%; }
+  .m-body h2 span { color: var(--ink-3); font-weight: 520; display: block; }
+  .m-body .ticket { margin-top: 20px; }
+  .m-body .ticket .route { padding: 0 18px; }
+  .m-body .ticket .route::before { left: 28px; }
+  .m-body .row2 { margin: 0 18px; grid-template-columns: 1fr 1fr 64px; }
+  .m-body .price { padding: 16px 18px 4px; }
+  .m-body .price .amount { font-size: 40px; }
+  .m-body .ticket .go { margin: 14px 18px 18px; width: calc(100% - 36px); }
+  .m-body .ticket-head { padding: 14px 18px; }
+  .m-body .ticket-foot { padding: 12px 18px 14px; }
+  .m-trust { margin: 18px 0 0; font-family: var(--mono); font-size: 12px; color: var(--ink-3); display: flex; justify-content: space-between; padding-bottom: 18px; border-bottom: 1px solid var(--rule); }
+  .m-trust b { color: var(--ink); font-weight: 500; }
+  .m-list { padding: 6px 18px 0; background: var(--night); color: #EDEAE2; margin-top: 22px; }
+  .m-list h5 { font-family: var(--mono); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .08em; color: #77756F; padding: 14px 0 8px; }
+  .m-row { display: flex; justify-content: space-between; align-items: center; padding: 13px 0; border-top: 1px solid var(--night-rule); }
+  .m-row span { font-weight: 600; font-size: 15px; }
+  .m-row b { font-family: var(--mono); font-weight: 500; font-size: 16px; }
+  .m-tab { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--rule); background: var(--paper); margin-top: 0; }
+  .m-tab span { text-align: center; padding: 12px 0 22px; font-size: 11.5px; color: var(--ink-3); }
+  .m-tab span.on { color: var(--ink); font-weight: 650; box-shadow: inset 0 2px 0 var(--ink); }
+
+  /* ---------- légende ---------- */
+  .legend { margin-top: 56px; display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 40px; max-width: 1710px; margin-left: auto; margin-right: auto; }
+  .legend h6 { font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--ink-3); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 14px; }
+  .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .sw { height: 76px; border: 1px solid rgba(0,0,0,.15); display: flex; align-items: flex-end; padding: 8px; font-family: var(--mono); font-size: 10.5px; }
+  .type-spec p { line-height: 1.3; }
+  .type-spec .a { font-size: 38px; font-weight: 780; letter-spacing: -0.035em; font-stretch: 88%; }
+  .type-spec .b { font-size: 16px; color: var(--ink-2); margin-top: 6px; }
+  .type-spec .c { font-family: var(--mono); font-size: 16px; margin-top: 8px; }
+  .rules li { list-style: none; font-size: 14px; line-height: 1.5; padding: 7px 0; border-top: 1px solid #B9B4A9; color: var(--ink-2); }
+  .rules li b { color: var(--ink); font-weight: 650; }
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="board-head">
+    <h1>Marty · passe graphique, proposition A « tableau des départs »</h1>
+    <p>maquette statique · décembre 2026 · contenus et prix tirés de config/tarifs.ts</p>
+  </div>
+
+  <div class="frames">
+    <!-- ================= DESKTOP ================= -->
+    <div>
+      <div class="frame-label">Accueil · 1280</div>
+      <div class="site">
+        <header class="top wrap">
+          <div class="logo"><i></i>Marty</div>
+          <nav class="links">
+            <a class="on" href="#">Accueil</a><a href="#">Tarifs</a><a href="#">Aéroports</a><a href="#">Contact</a>
+          </nav>
+          <div class="top-right">
+            <span class="phone">06 00 00 00 00</span>
+            <a class="btn" href="#">Réserver</a>
+          </div>
+        </header>
+
+        <section class="hero wrap">
+          <div>
+            <div class="kicker"><b>Chauffeur privé</b><span>Paris · CDG · Orly · Beauvais</span></div>
+            <h2 class="headline">Vous n’avez pas besoin d’une app.<span>Vous avez besoin d’un chauffeur.</span></h2>
+            <p class="hero-text">Un seul chauffeur, une berline, un prix fixé avant de monter. Vous réservez ici en deux minutes, je vous confirme par SMS.</p>
+            <div class="hero-ctas">
+              <a class="btn" href="#">Réserver un trajet →</a>
+              <a class="btn btn-ghost" href="#">Écrire sur WhatsApp</a>
+            </div>
+            <dl class="facts">
+              <div><dt>Trajets effectués</dt><dd>128</dd></div>
+              <div><dt>Note moyenne</dt><dd>4,9/5</dd></div>
+              <div><dt>Arrivé à l’heure</dt><dd>99 %</dd></div>
+            </dl>
+          </div>
+
+          <div class="ticket">
+            <div class="ticket-head"><strong>Votre trajet</strong><small>prix fixe · sans compteur</small></div>
+            <div class="tabs"><span>Ville</span><span class="on">Aéroport</span><span>À disposition</span></div>
+            <div class="route">
+              <div class="stop"><span class="dot"></span><div><label>Départ</label><div class="val">Paris<em>8e arrondissement</em></div></div></div>
+              <div class="stop to"><span class="dot"></span><div><label>Arrivée</label><div class="val">Roissy-CDG<em>Terminal 2E</em></div></div></div>
+            </div>
+            <div class="row2">
+              <div><label>Date</label><div class="val">ven. 08 janv.</div></div>
+              <div><label>Prise en charge</label><div class="val">06:15</div></div>
+              <div><label>Pers.</label><div class="val">2</div></div>
+            </div>
+            <div class="price">
+              <div>
+                <span class="fixed-tag">PRIX FIXE</span>
+                <div class="amount" style="margin-top:10px">65<sup>€</sup></div>
+              </div>
+              <div class="side">Acompte en ligne <b>19,50 €</b><br>solde à bord 45,50 €</div>
+            </div>
+            <a class="btn go" href="#"><span>Choisir ce créneau</span><span>→</span></a>
+            <div class="perf"></div>
+            <div class="ticket-foot"><span>Annulation gratuite jusqu’à 4 h avant</span><span>Stripe</span></div>
+          </div>
+        </section>
+
+        <section class="board-band">
+          <div class="wrap">
+            <div class="band-head">
+              <h3>Les prix, affichés<br>comme des horaires.</h3>
+              <p>Pas de majoration à la demande. Le prix dépend de la zone, pas de l’heure de pointe. Seule la nuit (22 h – 6 h) ajoute 15 %.</p>
+            </div>
+            <table class="dep">
+              <thead><tr><th>Trajet</th><th>Durée moyenne</th><th>Inclus</th><th style="text-align:right">Prix</th><th style="padding-left:28px">Statut</th></tr></thead>
+              <tbody>
+                <tr><td class="trip">Paris<span>→</span>Roissy-CDG</td><td class="dur">45 min</td><td class="dur">suivi de vol</td><td class="amt">65 €</td><td class="st"><span class="st-fixe">FIXE</span></td></tr>
+                <tr><td class="trip">Paris<span>→</span>Orly</td><td class="dur">35 min</td><td class="dur">suivi de vol</td><td class="amt">55 €</td><td class="st"><span class="st-fixe">FIXE</span></td></tr>
+                <tr><td class="trip">Paris<span>→</span>Beauvais</td><td class="dur">1 h 20</td><td class="dur">suivi de vol</td><td class="amt">120 €</td><td class="st"><span class="st-fixe">FIXE</span></td></tr>
+                <tr><td class="trip">Paris<span>→</span>Paris</td><td class="dur">—</td><td class="dur">eau, chargeurs</td><td class="amt">35 €</td><td class="st"><span class="st-fixe">FIXE</span></td></tr>
+                <tr><td class="trip">Mise à disposition</td><td class="dur">3 h minimum</td><td class="dur">itinéraire libre</td><td class="amt">70 €/h</td><td class="st"><span class="st-h">À L’HEURE</span></td></tr>
+              </tbody>
+            </table>
+            <div class="band-note"><span>Banlieue → CDG 75 €</span><span>Banlieue → Orly 65 €</span><span>CDG ↔ Orly 85 €</span><span>Grille complète →</span></div>
+          </div>
+        </section>
+
+        <section class="flow wrap">
+          <div>
+            <h3>Ce qui se passe,<br>dans l’ordre.</h3>
+            <p class="intro">Pour un départ à 6 h 15 vers CDG. Les heures sont réelles, pas un schéma.</p>
+            <div class="sign">
+              <small><span>MARTY</span><span>ARRIVÉES · T2E</span></small>
+              <strong>M. Durand</strong>
+              <div class="flight">AF 1781 · atterri 21:42</div>
+            </div>
+          </div>
+          <ol class="steps">
+            <li><time>J-2 · 14:08</time><div><h4>Vous réservez</h4><p>Trajet, créneau, acompte de 30 %. Vous recevez un e-mail avec le récapitulatif.</p></div></li>
+            <li><time>J-1 · 19:00</time><div><h4>Je confirme par SMS</h4><p>Mon numéro, la plaque, l’endroit exact où je vous attends.</p></div></li>
+            <li><time>06:00</time><div><h4>Je suis devant</h4><p>Quinze minutes avant l’heure. Pour un vol à l’arrivée, je suis le vol et j’attends 45 minutes après l’atterrissage.</p></div></li>
+            <li><time>06:58</time><div><h4>Vous descendez</h4><p>Le solde se règle à bord, carte ou espèces. Facture par e-mail.</p></div></li>
+          </ol>
+        </section>
+
+        <section class="voices wrap">
+          <h3>Ceux qui reviennent.</h3>
+          <div class="quotes">
+            <figure><blockquote>« Ponctuel à la minute, voiture impeccable, zéro blabla. C’est exactement ce que je cherche. »</blockquote><figcaption>Camille R. · CDG → Paris 8e · oct. 2026</figcaption></figure>
+            <figure><blockquote>« J’ai arrêté les plateformes après deux courses avec lui. Simple, humain, tarif clair. »</blockquote><figcaption>Julien M. · soirée d’entreprise</figcaption></figure>
+            <figure><blockquote>« Mise à disposition toute une journée client. Discret, toujours là au bon moment. »</blockquote><figcaption>Sofia K. · à la journée</figcaption></figure>
+          </div>
+        </section>
+
+        <footer class="foot">
+          <div class="wrap"><span><b>Marty VTC</b> · chauffeur indépendant, Paris</span><span>CGV · Mentions légales · Confidentialité</span></div>
+        </footer>
+      </div>
+    </div>
+
+    <!-- ================= MOBILE ================= -->
+    <div>
+      <div class="frame-label">Accueil mobile · 390</div>
+      <div class="phone-frame">
+        <div class="m-top"><div class="logo"><i></i>Marty</div><span class="phone">06 00 00 00 00</span></div>
+        <div class="m-body">
+          <h2>Pas besoin d’une app.<span>Besoin d’un chauffeur.</span></h2>
+          <div class="ticket">
+            <div class="ticket-head"><strong>Votre trajet</strong><small>prix fixe</small></div>
+            <div class="tabs"><span>Ville</span><span class="on">Aéroport</span><span>Dispo.</span></div>
+            <div class="route">
+              <div class="stop"><span class="dot"></span><div><label>Départ</label><div class="val">Paris<em>8e</em></div></div></div>
+              <div class="stop to"><span class="dot"></span><div><label>Arrivée</label><div class="val">Roissy-CDG<em>T2E</em></div></div></div>
+            </div>
+            <div class="row2">
+              <div><label>Date</label><div class="val">08 janv.</div></div>
+              <div><label>Heure</label><div class="val">06:15</div></div>
+              <div><label>Pers.</label><div class="val">2</div></div>
+            </div>
+            <div class="price">
+              <div><span class="fixed-tag">PRIX FIXE</span><div class="amount" style="margin-top:8px">65<sup>€</sup></div></div>
+              <div class="side">acompte <b>19,50 €</b></div>
+            </div>
+            <a class="btn go" href="#"><span>Choisir un créneau</span><span>→</span></a>
+          </div>
+          <div class="m-trust"><span><b>128</b> trajets</span><span><b>4,9</b>/5</span><span><b>99 %</b> à l’heure</span></div>
+        </div>
+        <div class="m-list">
+          <h5>Tarifs fixes</h5>
+          <div class="m-row"><span>Paris → CDG</span><b>65 €</b></div>
+          <div class="m-row"><span>Paris → Orly</span><b>55 €</b></div>
+          <div class="m-row"><span>Paris → Beauvais</span><b>120 €</b></div>
+          <div class="m-row" style="padding-bottom:18px"><span>À disposition</span><b>70 €/h</b></div>
+        </div>
+        <div class="m-tab"><span class="on">Accueil</span><span>Tarifs</span><span>Mes trajets</span><span>Contact</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= LÉGENDE ================= -->
+  <div class="legend">
+    <div>
+      <h6>Couleurs</h6>
+      <div class="swatches">
+        <div class="sw" style="background:#F4F1EA">F4F1EA papier</div>
+        <div class="sw" style="background:#0A0A0A;color:#EDEAE2">0A0A0A encre</div>
+        <div class="sw" style="background:#6B6A65;color:#fff">6B6A65 gris</div>
+        <div class="sw" style="background:#C6FF3D">C6FF3D signal</div>
+        <div class="sw" style="background:#F2B33D">F2B33D ambre</div>
+      </div>
+    </div>
+    <div class="type-spec">
+      <h6>Typographie</h6>
+      <p class="a">Archivo, largeur 88</p>
+      <p class="b">Archivo 400 pour le texte courant et l’interface.</p>
+      <p class="c">IBM Plex Mono · 06:15 · 65 € · AF 1781</p>
+    </div>
+    <div>
+      <h6>Règles</h6>
+      <ul class="rules">
+        <li><b>Le lime est un voyant, pas une peinture.</b> Une étiquette, un statut, le point du logo. Jamais un bouton ni un titre.</li>
+        <li><b>Les chiffres en mono.</b> Prix, heures, vols, compteurs : tout ce qui se lit comme un horaire.</li>
+        <li><b>Des filets plutôt que des cartes.</b> Pas d’ombre floue, pas de halo, pas d’icône décorative.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</body>
+</html>

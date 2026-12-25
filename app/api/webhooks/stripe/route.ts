@@ -60,7 +60,7 @@ export async function POST(request: Request) {
       include: { user: true, paiements: true },
     });
 
-    await envoyerRecuPaiement({
+    if (reservation.user.email) await envoyerRecuPaiement({
       to: reservation.user.email,
       nom: reservation.user.name ?? "client",
       depart: reservation.depart,

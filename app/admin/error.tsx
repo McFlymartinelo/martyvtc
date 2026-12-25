@@ -1,21 +1,25 @@
 "use client";
 
-import { RotateCcw, TriangleAlert } from "lucide-react";
-import { Button } from "@/src/aura/react";
+import { useEffect } from "react";
 
-export default function AdminError({ reset }: { error: Error; reset: () => void }) {
+export default function AdminError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
+
   return (
-    <div className="rounded-[22px] border border-danger/30 bg-surface p-6 text-center">
-      <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-danger/10 text-danger">
-        <TriangleAlert className="h-5 w-5" aria-hidden />
-      </span>
-      <h1 className="mt-4 font-display text-2xl font-semibold tracking-[-0.03em]">Impossible de charger cette page.</h1>
-      <p className="mt-2 text-sm muted">
-        Vérifiez la connexion à la base de données, puis réessayez.
-      </p>
-      <Button className="mt-5" onClick={reset} icon={<RotateCcw className="h-4 w-4" />}>
-        Réessayer
-      </Button>
+    <div className="b-page">
+      <section className="b-card" role="alert">
+        <div className="b-card-b" style={{ textAlign: "center", padding: "40px 24px" }}>
+          <h1 style={{ fontSize: 28, fontWeight: 500, margin: 0 }}>Impossible de charger cette page.</h1>
+          <p className="b-muted" style={{ marginTop: 10 }}>
+            Vérifiez la connexion à la base de données, puis réessayez.
+          </p>
+          <button type="button" className="b-btn" style={{ marginTop: 20 }} onClick={reset}>
+            Réessayer
+          </button>
+        </div>
+      </section>
     </div>
   );
 }

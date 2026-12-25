@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marty — passe graphique C (maquette)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #173A2E;
+    --green-2: #1F4A3B;
+    --green-line: #2F5C4C;
+    --cream: #F3EDE0;
+    --cream-2: #E9E1D0;
+    --ink: #1B1B18;
+    --ink-2: #4A4740;
+    --ink-3: #7A756A;
+    --rule: #D3C9B4;
+    --brass: #B08A4A;
+    --red: #A8322A;
+    --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #CFC6B4; font-family: var(--serif); color: var(--ink); -webkit-font-smoothing: antialiased; font-variant-numeric: oldstyle-nums proportional-nums; }
+  .sc { font-variant-caps: all-small-caps; letter-spacing: .06em; font-variant-numeric: lining-nums; }
+  .lin { font-variant-numeric: lining-nums tabular-nums; }
+
+  .board { width: 1790px; margin: 0 auto; padding: 40px 32px 80px; }
+  .board-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 28px; border-bottom: 1px solid #A99F8B; padding-bottom: 14px; }
+  .board-head h1 { font-size: 16px; font-weight: 600; }
+  .board-head p { font-size: 13px; color: var(--ink-2); font-style: italic; }
+  .frames { display: grid; grid-template-columns: 1280px 390px; gap: 40px; align-items: start; }
+  .frame-label { font-size: 13px; color: var(--ink-2); margin-bottom: 8px; }
+
+  .site { background: var(--cream); width: 1280px; overflow: hidden; }
+  .wrap { padding: 0 80px; }
+
+  /* logo */
+  .wm { display: inline-flex; align-items: baseline; gap: 10px; }
+  .wm b { font-style: italic; font-weight: 600; font-size: 34px; letter-spacing: -0.02em; font-variation-settings: "opsz" 60; }
+  .wm small { font-size: 14px; color: var(--ink-3); }
+  .crest { width: 34px; height: 34px; border: 1.5px solid currentColor; border-radius: 50% 50% 4px 4px; display: inline-grid; place-items: center; font-style: italic; font-size: 19px; font-weight: 600; align-self: center; }
+
+  /* header */
+  header.top { height: 96px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; border-bottom: 1px solid var(--rule); }
+  header nav { display: flex; gap: 28px; font-size: 16px; color: var(--ink-2); }
+  header .right { justify-self: end; display: flex; align-items: center; gap: 24px; font-size: 16px; }
+  header .right .tel { font-variant-numeric: lining-nums; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 22px; background: var(--green); color: var(--cream); font: 500 16px var(--serif); border: 0; border-radius: 2px; text-decoration: none; }
+  .btn-line { background: transparent; color: var(--green); box-shadow: inset 0 0 0 1px var(--green); }
+
+  /* hero */
+  .hero { display: grid; grid-template-columns: 1fr 480px; gap: 72px; padding-top: 80px; padding-bottom: 88px; }
+  .date-line { font-size: 15px; color: var(--ink-3); font-style: italic; }
+  .hero h2 { margin-top: 22px; font-weight: 500; font-size: 92px; line-height: .98; letter-spacing: -0.03em; font-variation-settings: "opsz" 60; }
+  .hero h2 i { font-weight: 400; color: var(--green); }
+  .hero .letter { margin-top: 34px; max-width: 560px; font-size: 20px; line-height: 1.6; color: var(--ink-2); }
+  .hero .letter::first-letter { font-size: 3.1em; float: left; line-height: .9; margin: 6px 10px 0 0; color: var(--green); font-weight: 600; font-variation-settings: "opsz" 60; }
+  .sign { margin-top: 26px; display: flex; align-items: center; gap: 18px; }
+  .sign .scrib { font-style: italic; font-size: 30px; color: var(--green); font-weight: 400; transform: rotate(-3deg); }
+  .sign small { font-size: 14px; color: var(--ink-3); line-height: 1.4; }
+
+  /* bon de course */
+  .bon { background: #FBF8F1; border: 1px solid var(--rule); padding: 30px 32px 28px; position: relative; box-shadow: 0 1px 0 var(--rule), 0 2px 0 #FBF8F1, 0 3px 0 var(--rule), 0 4px 0 #FBF8F1, 0 5px 0 var(--rule); }
+  .bon-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--ink); padding-bottom: 12px; }
+  .bon-head h3 { font-size: 26px; font-weight: 600; font-style: italic; }
+  .bon-head span { font-size: 14px; color: var(--red); }
+  .choices { display: flex; gap: 22px; margin-top: 18px; font-size: 16px; }
+  .choices span { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); }
+  .choices span::before { content: ""; width: 13px; height: 13px; border: 1.3px solid var(--ink); }
+  .choices span.on { color: var(--ink); }
+  .choices span.on::before { background: radial-gradient(var(--ink) 0 3px, transparent 3.5px); }
+  .field { display: grid; grid-template-columns: 110px 1fr; align-items: end; margin-top: 16px; }
+  .field label { font-size: 15px; color: var(--ink-3); padding-bottom: 4px; }
+  .field .v { border-bottom: 1px dotted var(--ink-3); padding-bottom: 4px; font-size: 19px; }
+  .field .v em { color: var(--ink-3); font-size: 15px; margin-left: 6px; }
+  .fields-2 { display: grid; grid-template-columns: 1.5fr .7fr; gap: 20px; }
+  .fields-2 .field { grid-template-columns: 110px 1fr; } .fields-2 .field + .field { grid-template-columns: 26px 1fr; }
+  .total { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--ink); display: flex; justify-content: space-between; align-items: flex-end; }
+  .total .p { font-size: 54px; font-weight: 500; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: lining-nums; }
+  .total small { display: block; font-size: 14px; color: var(--ink-3); text-align: right; line-height: 1.5; }
+  .stamp { position: relative; margin: -30px 0 -14px; width: 104px; height: 104px; border: 2.5px solid var(--red); border-radius: 50%; color: var(--red); display: grid; place-items: center; text-align: center; transform: rotate(-14deg); opacity: .85; }
+  .stamp::before { content: ""; position: absolute; inset: 5px; border: 1px solid var(--red); border-radius: 50%; }
+  .stamp span { font-size: 13px; line-height: 1.15; font-weight: 600; }
+  .stamp b { display: block; font-size: 22px; }
+  .bon .btn { width: 100%; justify-content: center; margin-top: 22px; height: 52px; font-size: 17px; }
+  .bon .fine { margin-top: 12px; text-align: center; font-size: 13.5px; color: var(--ink-3); font-style: italic; }
+
+  /* la carte */
+  .carte { background: var(--green); color: var(--cream); padding: 88px 0; }
+  .carte-in { display: grid; grid-template-columns: 1fr 1fr; gap: 96px; }
+  .carte h3 { font-size: 56px; font-weight: 500; letter-spacing: -0.02em; font-variation-settings: "opsz" 60; line-height: 1; }
+  .carte h3 i { color: #D9C08E; font-weight: 400; }
+  .carte .intro { margin-top: 20px; font-size: 18px; line-height: 1.6; color: #C9D3C9; max-width: 440px; }
+  .carte .note { margin-top: 36px; font-size: 15px; line-height: 1.7; color: #A9B8AD; font-style: italic; border-top: 1px solid var(--green-line); padding-top: 18px; max-width: 440px; }
+  .menu h4 { text-align: center; font-size: 15px; color: #D9C08E; margin: 0 0 14px; }
+  .menu h4:not(:first-child) { margin-top: 38px; }
+  .item { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; font-size: 21px; }
+  .item .dots { flex: 1; border-bottom: 1.5px dotted #6E8A7C; transform: translateY(-5px); }
+  .item .pr { font-variant-numeric: lining-nums; }
+  .item small { display: block; font-size: 14.5px; color: #A9B8AD; font-style: italic; }
+  .orn { text-align: center; color: #D9C08E; margin-top: 30px; font-size: 18px; letter-spacing: .6em; }
+
+  /* le service */
+  .svc { padding-top: 96px; padding-bottom: 96px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 56px; border-bottom: 1px solid var(--rule); }
+  .svc .n { font-size: 15px; color: var(--brass); font-variant-numeric: lining-nums; }
+  .svc h4 { margin-top: 10px; font-size: 30px; font-weight: 500; letter-spacing: -0.015em; font-variation-settings: "opsz" 48; }
+  .svc p { margin-top: 12px; font-size: 17px; line-height: 1.6; color: var(--ink-2); }
+  .ph-car { grid-column: 1 / -1; height: 360px; background: repeating-linear-gradient(90deg, var(--cream-2) 0 1px, transparent 1px 22px), var(--cream-2); border: 1px solid var(--rule); display: flex; align-items: flex-end; padding: 18px 22px; font-style: italic; color: var(--ink-3); font-size: 15px; }
+
+  /* lettres */
+  .letters { padding-top: 88px; padding-bottom: 96px; }
+  .letters h3 { font-size: 44px; font-weight: 500; text-align: center; font-variation-settings: "opsz" 60; letter-spacing: -0.02em; }
+  .letters h3 i { color: var(--green); font-weight: 400; }
+  .l-grid { margin-top: 44px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .l-card { background: #FBF8F1; border: 1px solid var(--rule); padding: 28px 28px 24px; }
+  .l-card:nth-child(2) { transform: translateY(18px); }
+  .l-card p { font-size: 19px; line-height: 1.55; font-style: italic; }
+  .l-card footer { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 14.5px; color: var(--ink-3); }
+  .l-card footer b { color: var(--ink); font-weight: 600; font-style: normal; }
+
+  .foot { background: var(--ink); color: #BDB6A6; padding: 48px 0 40px; }
+  .foot .wrap { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 40px; font-size: 15px; line-height: 1.8; }
+  .foot .wm b { color: var(--cream); }
+  .foot .wm small { color: #8A8475; }
+  .foot h5 { font-size: 14px; font-weight: 600; color: var(--cream); margin-bottom: 6px; }
+
+  /* mobile : confirmation */
+  .ph { width: 390px; background: var(--green); border: 1px solid #A99F8B; overflow: hidden; color: var(--cream); }
+  .m-top { height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid var(--green-line); }
+  .m-top .wm b { font-size: 26px; }
+  .m-top span { font-size: 14px; color: #C9D3C9; }
+  .m-msg { padding: 28px 20px 0; }
+  .m-msg h2 { font-size: 40px; font-weight: 500; line-height: 1.02; letter-spacing: -0.02em; font-variation-settings: "opsz" 60; }
+  .m-msg h2 i { color: #D9C08E; font-weight: 400; }
+  .m-msg p { margin-top: 14px; font-size: 16.5px; line-height: 1.55; color: #C9D3C9; }
+  .m-bon { margin: 24px 14px 0; background: #FBF8F1; color: var(--ink); padding: 22px 20px 20px; position: relative; }
+  .m-bon .bon-head h3 { font-size: 21px; }
+  .m-bon .bon-head span { font-size: 13px; }
+  .m-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dotted var(--ink-3); font-size: 16px; }
+  .m-row span { color: var(--ink-3); }
+  .m-row b { font-weight: 500; font-variant-numeric: lining-nums; text-align: right; }
+  .m-bon .stamp { position: absolute; margin: 0; width: 84px; height: 84px; left: 150px; bottom: 6px; }
+  .m-bon .stamp b { font-size: 17px; }
+  .m-bon .stamp span { font-size: 11px; }
+  .m-pay { margin-top: 14px; display: flex; justify-content: space-between; font-size: 15px; }
+  .m-pay b { font-variant-numeric: lining-nums; font-weight: 600; }
+  .m-next { padding: 22px 20px 26px; }
+  .m-next h5 { font-size: 14px; color: #D9C08E; font-weight: 600; }
+  .m-next ol { list-style: none; margin-top: 10px; }
+  .m-next li { display: grid; grid-template-columns: 64px 1fr; padding: 9px 0; border-top: 1px solid var(--green-line); font-size: 15.5px; color: #DCE3DC; }
+  .m-next li span { color: #A9B8AD; font-variant-numeric: lining-nums; }
+  .m-next .btn { margin-top: 16px; width: 100%; justify-content: center; background: var(--cream); color: var(--green); }
+
+  /* légende */
+  .legend { margin-top: 56px; display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr; gap: 40px; }
+  .legend h6 { font-size: 14px; font-weight: 600; color: var(--ink-2); margin-bottom: 14px; }
+  .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .sw { height: 84px; border: 1px solid rgba(0,0,0,.12); display: flex; flex-direction: column; justify-content: flex-end; padding: 8px; font-size: 12px; line-height: 1.3; font-variant-numeric: lining-nums; }
+  .logos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .logos div { height: 84px; display: grid; place-items: center; }
+  .t-a { font-size: 44px; font-weight: 500; letter-spacing: -0.02em; font-variation-settings: "opsz" 60; line-height: 1; }
+  .t-a i { font-weight: 400; color: var(--green); }
+  .t-b { margin-top: 10px; font-size: 16px; color: var(--ink-2); line-height: 1.5; }
+  .rules li { list-style: none; font-size: 15px; line-height: 1.5; padding: 7px 0; border-top: 1px solid #A99F8B; color: var(--ink-2); }
+  .rules li b { color: var(--ink); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="board-head">
+    <h1>Marty · proposition C « chauffeur de maître », avec nouvelle identité</h1>
+    <p>maquette statique · décembre 2026 · prix tirés de config/tarifs.ts · photo à fournir · <a href="passe-graphique-c-admin.html" style="color:var(--green)">ouvrir le bureau (admin) →</a></p>
+  </div>
+
+  <div class="frames">
+    <div>
+      <div class="frame-label">Accueil · 1280</div>
+      <div class="site">
+        <header class="top wrap">
+          <nav><span>La carte</span><span>Aéroports</span><span>À la journée</span></nav>
+          <div class="wm" style="color:var(--green)"><span class="crest">M</span><b>Marty</b></div>
+          <div class="right"><span class="tel">06 00 00 00 00</span><a class="btn" href="#">Réserver</a></div>
+        </header>
+
+        <section class="hero wrap">
+          <div>
+            <p class="date-line">Chauffeur privé à Paris, depuis 2019</p>
+            <h2>Votre chauffeur,<br><i>pas une application.</i></h2>
+            <p class="letter">Bonjour. Je m’appelle Marty, je conduis seul, et je fais ce métier comme on le faisait avant : à l’heure, en silence si vous préférez, avec une voiture propre et un prix que vous connaissez avant de monter. Aéroports, gares, dîners, journées entières.</p>
+            <div class="sign"><span class="scrib">Marty</span><small>Chauffeur VTC indépendant<br>Paris & Île-de-France</small></div>
+          </div>
+
+          <div class="bon">
+            <div class="bon-head"><h3>Bon de course</h3><span class="lin">N° 0129</span></div>
+            <div class="choices"><span>En ville</span><span class="on">Aéroport</span><span>À la journée</span></div>
+            <div class="field"><label>Départ</label><div class="v">Paris<em>8e arrondissement</em></div></div>
+            <div class="field"><label>Arrivée</label><div class="v">Roissy-Charles-de-Gaulle<em>T2E</em></div></div>
+            <div class="fields-2">
+              <div class="field"><label>Le</label><div class="v lin">vendredi 8 janvier</div></div>
+              <div class="field"><label>À</label><div class="v lin">6 h 15</div></div>
+            </div>
+            <div class="field"><label>Passagers</label><div class="v lin">2 personnes, 2 valises</div></div>
+            <div class="total">
+              <div class="p">65 €</div>
+              <div class="stamp"><span>PRIX<b>FIXE</b>sans compteur</span></div>
+              <small>dont acompte <span class="lin">19,50 €</span><br>le reste à bord</small>
+            </div>
+            <a class="btn" href="#">Retenir ce trajet</a>
+            <p class="fine">Annulation gratuite jusqu’à quatre heures avant.</p>
+          </div>
+        </section>
+
+        <section class="carte">
+          <div class="wrap carte-in">
+            <div>
+              <h3>La carte,<br><i>prix nets.</i></h3>
+              <p class="intro">Les prix ne changent pas quand il pleut, quand il y a grève ou quand tout le monde sort en même temps. Ils dépendent seulement d’où vous partez et où vous allez.</p>
+              <p class="note">Entre 22 heures et 6 heures, comptez 15 % de plus. Le siège enfant est prêté sur demande. L’eau, les chargeurs et l’attente à l’aéroport sont compris.</p>
+            </div>
+            <div class="menu">
+              <h4 class="sc">Aéroports, depuis Paris</h4>
+              <div class="item"><span>Roissy-CDG<small>suivi du vol, attente 45 min</small></span><span class="dots"></span><span class="pr">65 €</span></div>
+              <div class="item"><span>Orly</span><span class="dots"></span><span class="pr">55 €</span></div>
+              <div class="item"><span>Beauvais</span><span class="dots"></span><span class="pr">120 €</span></div>
+              <h4 class="sc">En ville</h4>
+              <div class="item"><span>Dans Paris</span><span class="dots"></span><span class="pr">35 €</span></div>
+              <div class="item"><span>Paris ⟷ petite couronne</span><span class="dots"></span><span class="pr">42 €</span></div>
+              <h4 class="sc">À la journée</h4>
+              <div class="item"><span>Mise à disposition<small>trois heures au minimum</small></span><span class="dots"></span><span class="pr">70 € l’heure</span></div>
+              <div class="orn">· · ·</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="svc wrap">
+          <div><span class="n sc">I.</span><h4>Je suis là avant vous.</h4><p>Quinze minutes avant l’heure, devant la porte. À l’aéroport, je suis votre vol et j’attends avec votre nom sur un carton.</p></div>
+          <div><span class="n sc">II.</span><h4>Vous faites ce que vous voulez.</h4><p>Travailler, dormir, téléphoner. Je ne parle que si vous parlez. La température et la musique, c’est vous qui choisissez.</p></div>
+          <div><span class="n sc">III.</span><h4>Vous payez ce qui était prévu.</h4><p>Un acompte en ligne, le reste à bord. Pas de majoration, pas de note à donner, une facture le soir même.</p></div>
+          <div class="ph-car">Photo : l’arrière de la voiture, porte ouverte, lumière du matin. Une vraie photo, pas une image de banque.</div>
+        </section>
+
+        <section class="letters wrap">
+          <h3>Ce qu’on m’a <i>écrit</i></h3>
+          <div class="l-grid">
+            <div class="l-card"><p>« Ponctuel à la minute, voiture impeccable, zéro blabla. C’est exactement ce que je cherche. »</p><footer><b>Camille R.</b> · de CDG au 8e, octobre</footer></div>
+            <div class="l-card"><p>« J’ai arrêté les plateformes après deux courses avec lui. Simple, humain, tarif clair. »</p><footer><b>Julien M.</b> · soirée d’entreprise</footer></div>
+            <div class="l-card"><p>« Mise à disposition toute une journée client. Discret, toujours là au bon moment. »</p><footer><b>Sofia K.</b> · à la journée</footer></div>
+          </div>
+        </section>
+
+        <footer class="foot">
+          <div class="wrap">
+            <div><div class="wm"><span class="crest" style="color:var(--cream)">M</span><b>Marty</b><small>chauffeur privé</small></div><p style="margin-top:12px">Marty VTC, entreprise individuelle. Paris.</p></div>
+            <div><h5>Me joindre</h5><span class="lin">06 00 00 00 00</span><br>contact@example.com</div>
+            <div><h5>Le reste</h5>Conditions générales<br>Mentions légales</div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <div>
+      <div class="frame-label">Confirmation mobile · 390</div>
+      <div class="ph">
+        <div class="m-top"><div class="wm"><b>Marty</b></div><span class="lin">06 00 00 00 00</span></div>
+        <div class="m-msg">
+          <h2>C’est noté,<br><i>Madame Durand.</i></h2>
+          <p>Je serai devant chez vous vendredi à 6 h, un quart d’heure en avance. Vous recevrez un SMS la veille avec la plaque de la voiture.</p>
+        </div>
+        <div class="m-bon">
+          <div class="bon-head"><h3>Bon de course</h3><span class="lin">N° 0129</span></div>
+          <div class="m-row"><span>Départ</span><b>Paris 8e</b></div>
+          <div class="m-row"><span>Arrivée</span><b>CDG, T2E</b></div>
+          <div class="m-row"><span>Le</span><b>ven. 8 janv., 6 h 15</b></div>
+          <div class="m-row"><span>Passagers</span><b>2</b></div>
+          <div class="stamp"><span>PAYÉ<b>30 %</b>acompte</span></div>
+          <div class="m-pay"><span>Réglé aujourd’hui</span><b>19,50 €</b></div>
+          <div class="m-pay"><span>À bord</span><b>45,50 €</b></div>
+        </div>
+        <div class="m-next">
+          <h5 class="sc">La suite</h5>
+          <ol>
+            <li><span>jeu. 19 h</span>SMS avec la plaque et mon numéro</li>
+            <li><span>ven. 6 h</span>Je suis devant le 14 rue de Miromesnil</li>
+            <li><span>ven. 7 h</span>Dépose au terminal 2E</li>
+          </ol>
+          <a class="btn" href="#">Ajouter à mon agenda</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div>
+      <h6>Couleurs</h6>
+      <div class="swatches">
+        <div class="sw" style="background:#173A2E;color:#F3EDE0">vert anglais<br>173A2E</div>
+        <div class="sw" style="background:#F3EDE0">crème<br>F3EDE0</div>
+        <div class="sw" style="background:#1B1B18;color:#F3EDE0">encre<br>1B1B18</div>
+        <div class="sw" style="background:#B08A4A;color:#fff">laiton<br>B08A4A</div>
+        <div class="sw" style="background:#A8322A;color:#fff">cachet<br>A8322A</div>
+      </div>
+    </div>
+    <div>
+      <h6>Logo</h6>
+      <div class="logos">
+        <div style="background:#F3EDE0"><div class="wm" style="color:#173A2E"><span class="crest">M</span><b>Marty</b></div></div>
+        <div style="background:#173A2E"><span class="crest" style="color:#F3EDE0;width:46px;height:46px;font-size:26px">M</span></div>
+      </div>
+    </div>
+    <div>
+      <h6>Typographie</h6>
+      <p class="t-a">Source Serif <i>italique</i></p>
+      <p class="t-b">Une seule famille, gratuite. Petites capitales pour les intitulés, chiffres elzéviriens dans le texte.</p>
+    </div>
+    <div>
+      <h6>Règles</h6>
+      <ul class="rules">
+        <li><b>On écrit comme on parle.</b> À la première personne, des phrases entières.</li>
+        <li><b>Des objets du métier</b> : bon de course, carte, cachet, carton d’accueil.</li>
+        <li><b>Le rouge ne sert qu’au cachet.</b> Le laiton, aux détails.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</body>
+</html>

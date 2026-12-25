@@ -168,3 +168,81 @@ export async function envoyerBienvenue(params: { to: string; nom: string }) {
     ),
   });
 }
+
+export async function envoyerDevisClient(params: {
+  to: string;
+  nom: string;
+  reference: string;
+  objet: string | null;
+  totalCents: number;
+  validiteLabel: string;
+  lien: string;
+  message: string | null;
+}) {
+  const bouton = `<a href="${escapeHtml(params.lien)}" style="display:inline-block;background:#c6ff3d;color:#0a0a0a;font-weight:700;padding:12px 18px;border-radius:999px;text-decoration:none">Voir et accepter le devis</a>`;
+  await sendOrLog({
+    to: params.to,
+    replyTo: brand.contact.email,
+    subject: `Devis ${params.reference} — ${brand.name}`,
+    html: layout(
+      `Votre devis ${params.reference}`,
+      `<p style="margin:0 0 12px">Bonjour ${escapeHtml(params.nom)},</p>
+       ${params.message ? `<p style="margin:0 0 12px">${escapeHtml(params.message).replace(/\n/g, "<br/>")}</p>` : ""}
+       <p style="margin:0 0 4px">${params.objet ? `<strong style="color:#f4f1ea">${escapeHtml(params.objet)}</strong><br />` : ""}
+       Montant : <strong style="color:#c6ff3d">${escapeHtml(formatEuros(params.totalCents))} TTC</strong>, prix fixe.</p>
+       <p style="margin:0 0 16px">Valable jusqu’au ${escapeHtml(params.validiteLabel)}.</p>
+       <p style="margin:0">${bouton}</p>
+       <p style="margin:16px 0 0;font-size:12px;color:#8a8a86">Le lien ouvre le devis complet. Vous pourrez l’accepter ou le refuser en un clic.</p>`,
+    ),
+  });
+}
+
+export async function notifierReponseDevis(params: {
+  reference: string;
+  client: string;
+  accepte: boolean;
+  totalCents: number;
+  lienAdmin: string;
+}) {
+  const verbe = params.accepte ? "accepté" : "refusé";
+  await sendOrLog({
+    to: brand.contact.email,
+    subject: `Devis ${params.reference} ${verbe} par ${params.client.replace(/[\r\n]+/g, " ")}`,
+    html: layout(
+      `Devis ${verbe}`,
+      `<p style="margin:0 0 12px"><strong style="color:#f4f1ea">${escapeHtml(params.client)}</strong> a ${verbe} le devis ${escapeHtml(params.reference)} (${escapeHtml(formatEuros(params.totalCents))} TTC).</p>
+       ${params.accepte ? `<p style="margin:0 0 16px">Il reste à le convertir en course depuis le bureau.</p>` : ""}
+       <p style="margin:0"><a href="${escapeHtml(params.lienAdmin)}" style="color:#c6ff3d">Ouvrir le devis</a></p>`,
+    ),
+  });
+}
+
+export async function envoyerFactureClient(params: {
+  to: string;
+  nom: string;
+  reference: string;
+  avoir: boolean;
+  totalCents: number;
+  resteCents: number;
+  echeanceLabel: string;
+  lien: string;
+}) {
+  const quoi = params.avoir ? "avoir" : "facture";
+  const reglement = params.avoir
+    ? ""
+    : params.resteCents > 0
+      ? `<p style="margin:0 0 16px">Reste à régler : <strong style="color:#c6ff3d">${escapeHtml(formatEuros(params.resteCents))}</strong>, avant le ${escapeHtml(params.echeanceLabel)}.</p>`
+      : `<p style="margin:0 0 16px">Elle est entièrement réglée. Merci.</p>`;
+  await sendOrLog({
+    to: params.to,
+    replyTo: brand.contact.email,
+    subject: `${params.avoir ? "Avoir" : "Facture"} ${params.reference} — ${brand.name}`,
+    html: layout(
+      `Votre ${quoi} ${params.reference}`,
+      `<p style="margin:0 0 12px">Bonjour ${escapeHtml(params.nom)},</p>
+       <p style="margin:0 0 12px">Vous trouverez ci-dessous votre ${quoi} d’un montant de <strong style="color:#f4f1ea">${escapeHtml(formatEuros(Math.abs(params.totalCents)))} TTC</strong>.</p>
+       ${reglement}
+       <p style="margin:0"><a href="${escapeHtml(params.lien)}" style="display:inline-block;background:#c6ff3d;color:#0a0a0a;font-weight:700;padding:12px 18px;border-radius:999px;text-decoration:none">Voir et télécharger</a></p>`,
+    ),
+  });
+}
