@@ -3,9 +3,10 @@
    Assets Next : cache d'abord (les noms sont versionnés par build). */
 
 // À incrémenter à chaque mise en production qui change les assets précachés.
-const VERSION = "marty-v3";
+const VERSION = "marty-v4";
 const OFFLINE_URL = "/offline";
-const PRECACHE = [OFFLINE_URL, "/manifest.webmanifest", "/icons/icon.svg", "/icons/icon-192.png", "/icons/icon-512.png"];
+// Même numéro que VERSION_ICONES dans lib/icones.ts.
+const PRECACHE = [OFFLINE_URL, "/manifest.webmanifest", "/icons/icon.svg?v=4", "/icons/icon-192.png?v=4", "/icons/icon-512.png?v=4"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
