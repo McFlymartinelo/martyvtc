@@ -8,6 +8,7 @@ import { siteUrl } from "@/lib/utils";
 import "@/src/aura/aura.css";
 import "./globals.css";
 import "./admin/bureau.css";
+import "./maitre.css";
 
 const display = Space_Grotesk({
   subsets: ["latin"],
@@ -23,13 +24,12 @@ const body = DM_Sans({
   display: "swap",
 });
 
-// Police de l'admin (« le bureau », passe C) : non préchargée pour ne pas alourdir le site public.
+// Police de la passe C : site public (.maitre) et admin (« le bureau »).
 const bureau = Source_Serif_4({
   subsets: ["latin"],
   variable: "--font-bureau",
   style: ["normal", "italic"],
   display: "swap",
-  preload: false,
 });
 
 export const metadata: Metadata = {

@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
 
-const QUESTIONS = [
+export const QUESTIONS = [
   {
     q: "Comment se passe le paiement ?",
     a: "Un acompte est réglé en ligne par carte bancaire au moment de la réservation. Le solde se règle directement au chauffeur à la fin de la course. Aucun frais caché, aucune commission de plateforme.",

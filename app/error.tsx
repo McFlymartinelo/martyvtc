@@ -16,7 +16,7 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <div className="flex min-h-svh items-center justify-center px-5">
+    <div className="maitre flex min-h-svh items-center justify-center px-5">
       <div className="w-full max-w-md text-center">
         <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-danger/10 text-danger">
           <TriangleAlert className="h-6 w-6" aria-hidden />

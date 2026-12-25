@@ -1,16 +1,5 @@
-import { MobileTabBar } from "@/components/layout/MobileTabBar";
-import { SiteFooter } from "@/components/layout/SiteFooter";
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { Coquille } from "@/components/layout/maitre/Coquille";
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <>
-      <SiteHeader />
-      <main id="contenu" className="has-mobile-tabbar md:pb-0">
-        {children}
-      </main>
-      <SiteFooter />
-      <MobileTabBar />
-    </>
-  );
+  return <Coquille>{children}</Coquille>;
 }
