@@ -199,7 +199,7 @@ function Fiche({ course: c, onChange }: { course: CourseDTO; onChange: (s: Drawe
         <div className="b-who" style={{ padding: "6px 0" }}>
           <div className="b-avatar">{initiales(c.client)}</div>
           <div>
-            <b style={{ fontWeight: 600 }}>{nomClient(c.client)}</b>
+            <Link href={`/admin/clients/${c.client.id}`} style={{ fontWeight: 600, color: "inherit" }}>{nomClient(c.client)}</Link>
             {c.client.societe ? `, ${c.client.societe}` : ""}
             <br />
             <span className="num" style={{ color: "var(--b-ink-3)", fontSize: 14 }}>

@@ -26,6 +26,7 @@ import {
 export const CLE_PRESET_DEVIS = "marty-devis-preset";
 
 export type DevisPreset = Partial<{
+  clientId: string;
   objet: string;
   dateHeure: string;
   typeCourse: TypeCourse;
@@ -72,7 +73,7 @@ const versLigne = (l: LigneDevis): Ligne => ({ libelle: l.libelle, quantite: Str
 
 function etatInitial(devis: DevisDTO | null, clients: ClientMini[], p: DevisPreset = {}): Etat {
   return {
-    clientId: devis?.client.id ?? "",
+    clientId: devis?.client.id ?? (p.clientId && clients.some((c) => c.id === p.clientId) ? p.clientId : ""),
     nouveau: !devis && clients.length === 0,
     ncName: "",
     ncTel: "",

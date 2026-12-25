@@ -51,6 +51,9 @@ model User {
   societe            String?
   notesClient        String?
   adresseFacturation String?
+  adresseHabituelle  String?
+  etiquettes         String[]      @default([])
+  notesJournal       NoteClient[]
   accounts           Account[]
   sessions           Session[]
   reservations       Reservation[]
@@ -326,4 +329,15 @@ model Reglage {
   cle       String   @id
   valeur    Json
   updatedAt DateTime @updatedAt
+}
+
+/// Journal du client : notes d'appel, demandes particulières.
+model NoteClient {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  texte     String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
