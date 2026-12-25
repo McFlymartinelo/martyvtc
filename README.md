@@ -62,10 +62,20 @@ SEED_DEMO=true npm run db:seed
 | `npm run start` | Serveur de production |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript strict |
+| `npm test` | Tests de calcul (prix, dates, factures…), sans base |
+| `npm run test:db` | Tests avec PostgreSQL (facturation, devis, réservations, Stripe) |
 | `npm run db:migrate` | Créer/appliquer une migration en dev |
 | `npm run db:migrate:deploy` | Appliquer les migrations en production |
 | `npm run db:seed` | Admin + créneaux (et démo si `SEED_DEMO=true`) |
 | `npm run db:studio` | Prisma Studio |
+
+### Tests
+
+`npm run test:db` utilise une base à part, **vidée à chaque test** : celle de `TEST_DATABASE_URL`, sinon la base de `.env.development.local` suffixée par `_test` (créée au besoin). Un nom qui ne finit pas par `_test` est refusé.
+
+GitHub Actions lance les tests, le lint et le build sur chaque pull request et sur `main` (`.github/workflows/tests.yml`).
+
+Un test marqué `it.fails` décrit un bug connu : il échouera une fois le bug corrigé, il suffit alors de retirer `.fails`.
 
 ---
 
