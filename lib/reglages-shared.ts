@@ -2,6 +2,7 @@
 import { facturation } from "@/config/facturation";
 import { legal } from "@/config/legal";
 import { tarifs, zones } from "@/config/tarifs";
+import { ELECTRIQUE_DEFAUT, type Electrique } from "@/lib/vehicule-electrique";
 
 /** Tous les montants en centimes TTC. */
 export type Tarifs = {
@@ -100,8 +101,8 @@ export const FACTURATION_DEFAUT: Facturation = {
   delaiProJours: facturation.delaiProJours,
 };
 
-export type Reglages = { tarifs: Tarifs; entreprise: Entreprise; facturation: Facturation };
-export const REGLAGES_DEFAUT: Reglages = { tarifs: TARIFS_DEFAUT, entreprise: ENTREPRISE_DEFAUT, facturation: FACTURATION_DEFAUT };
+export type Reglages = { tarifs: Tarifs; entreprise: Entreprise; facturation: Facturation; electrique: Electrique };
+export const REGLAGES_DEFAUT: Reglages = { tarifs: TARIFS_DEFAUT, entreprise: ENTREPRISE_DEFAUT, facturation: FACTURATION_DEFAUT, electrique: ELECTRIQUE_DEFAUT };
 
 /** Un champ est renseigné s'il n'est ni vide ni un « [À COMPLÉTER…] ». */
 export const renseigne = (v: string | null | undefined) => (v && v.trim() && !v.trim().startsWith("[") ? v.trim() : null);

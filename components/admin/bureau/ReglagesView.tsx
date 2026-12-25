@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { PageHead } from "@/components/admin/bureau/Sidebar";
 import { zones } from "@/config/tarifs";
 import { CHAMPS_ENTREPRISE, renseigne, type Entreprise, type Reglages, type Tarifs } from "@/lib/reglages-shared";
-import { enregistrerEntreprise, enregistrerFacturation, enregistrerTarifs, reinitialiserTarifs } from "@/app/admin/reglages/actions";
+import { autonomieKm, energieCourse, minutesRecharge, prixMoyenKwh, type Electrique } from "@/lib/vehicule-electrique";
+import { enregistrerElectrique, enregistrerEntreprise, enregistrerFacturation, enregistrerTarifs, reinitialiserTarifs } from "@/app/admin/reglages/actions";
 
 type Res = { ok: true } | { ok: false; error: string };
 
@@ -59,6 +60,7 @@ export function ReglagesView({ reglages, tarifsModifies }: { reglages: Reglages;
           <div className="b-reglages-col">
             <CarteEntreprise entreprise={reglages.entreprise} />
             <CarteFacturation delais={reglages.facturation} />
+            <CarteElectrique electrique={reglages.electrique} tarifs={reglages.tarifs} />
           </div>
         </div>
       </div>
@@ -249,6 +251,108 @@ function CarteFacturation({ delais }: { delais: Reglages["facturation"] }) {
           </div>
           <span className="hint">60 jours au plus (loi)</span>
         </div>
+        <div className="b-actions-row" style={{ gridColumn: "1 / -1", alignItems: "center" }}>
+          <button type="submit" className="b-btn" disabled={pending}>
+            {pending ? "…" : "Enregistrer"}
+          </button>
+          <Message msg={msg} />
+        </div>
+      </div>
+    </form>
+  );
+}
+
+const CHAMPS_VAN: { cle: keyof Electrique; label: string; unite: string; euros?: boolean; entier?: boolean }[] = [
+  { cle: "batterieKwh", label: "Batterie utile", unite: "kWh" },
+  { cle: "consoKwh100", label: "Consommation (temps doux)", unite: "kWh/100" },
+  { cle: "surconsoHiverPourcent", label: "En plus l’hiver (nov.–mars)", unite: "%", entier: true },
+  { cle: "prixDomicileCents", label: "Prix du kWh à domicile", unite: "€ TTC", euros: true },
+  { cle: "prixBorneCents", label: "Prix du kWh sur borne", unite: "€ TTC", euros: true },
+  { cle: "partBornePourcent", label: "Part rechargée sur borne", unite: "%", entier: true },
+  { cle: "puissanceKw", label: "Puissance moyenne sur borne", unite: "kW" },
+  { cle: "rechargeFixeMinutes", label: "Détour et branchement", unite: "min", entier: true },
+  { cle: "seuilRechargePourcent", label: "Recharger après une course sous", unite: "%", entier: true },
+  { cle: "cibleRechargePourcent", label: "Recharger jusqu’à", unite: "%", entier: true },
+  { cle: "reservePourcent", label: "Réserve à garder", unite: "%", entier: true },
+  { cle: "retourCourtPourcent", label: "Retour à vide, 25 km ou moins", unite: "%", entier: true },
+  { cle: "retourLongPourcent", label: "Retour à vide, au-delà", unite: "%", entier: true },
+];
+
+/** Un jour de janvier : le cas le moins favorable. */
+const HIVER = new Date("2026-01-15T12:00:00Z");
+const ETE = new Date("2026-06-15T12:00:00Z");
+
+function CarteElectrique({ electrique, tarifs }: { electrique: Electrique; tarifs: Tarifs }) {
+  const { pending, msg, envoyer } = useEnvoi();
+  const [f, setF] = useState<Record<string, string>>(() =>
+    Object.fromEntries(CHAMPS_VAN.map((c) => [c.cle, c.euros ? versEuros(electrique[c.cle]) : String(electrique[c.cle]).replace(".", ",")])),
+  );
+  const nombre = (v: string) => (v.trim() ? Number(v.replace(",", ".")) : NaN);
+  const saisie = Object.fromEntries(
+    // 0,1589 €/kWh : on garde les fractions de centime
+    CHAMPS_VAN.map((c) => [c.cle, c.entier ? entier(f[c.cle]) : c.euros ? Math.round(nombre(f[c.cle]) * 10000) / 100 : nombre(f[c.cle])]),
+  ) as Electrique;
+  const valide = CHAMPS_VAN.every((c) => Number.isFinite(saisie[c.cle])) && saisie.consoKwh100 > 0 && saisie.puissanceKw > 0;
+  const exemples = zones.map((z) => ({
+    zone: z.label,
+    prix: tarifs.grille[["paris", z.id].sort().join("-")],
+    energie: energieCourse({ typeCourse: "ville", zoneDepart: "paris", zoneArrivee: z.id }, HIVER, saisie),
+  }));
+
+  return (
+    <form
+      className="b-card"
+      onSubmit={(e) => {
+        e.preventDefault();
+        envoyer(() => enregistrerElectrique(saisie), "Enregistré : marges, agenda et créneaux en ligne sont à jour.");
+      }}
+    >
+      <div className="b-card-h">
+        <h3>Le van électrique</h3>
+        <small>énergie, recharge et planning</small>
+      </div>
+      <div className="b-card-b b-fg c2">
+        {CHAMPS_VAN.map((c) => (
+          <div key={c.cle} className="b-f">
+            <label htmlFor={`v-${c.cle}`}>{c.label}</label>
+            <div className="b-unite">
+              <input id={`v-${c.cle}`} inputMode="decimal" value={f[c.cle]} onChange={(e) => setF((s) => ({ ...s, [c.cle]: e.target.value }))} />
+              <span>{c.unite}</span>
+            </div>
+          </div>
+        ))}
+        <p className="b-hint-sm" style={{ gridColumn: "1 / -1", margin: 0 }}>
+          Valeurs de départ : Mercedes EQV 300. Mettez le seuil de recharge au niveau visé pour recharger après chaque course. Le van est supposé plein chaque matin.
+        </p>
+        {valide ? (
+          <div style={{ gridColumn: "1 / -1" }}>
+            <div className="b-row">
+              <span>Autonomie, été / hiver</span>
+              <b className="num">
+                {autonomieKm(saisie, ETE)} / {autonomieKm(saisie, HIVER)} km
+              </b>
+            </div>
+            <div className="b-row">
+              <span>Prix moyen du kWh</span>
+              <b className="num">{(prixMoyenKwh(saisie) / 100).toFixed(3).replace(".", ",")} €</b>
+            </div>
+            <div className="b-row">
+              <span>Arrêt sur borne, du seuil au niveau visé</span>
+              <b className="num">{minutesRecharge((saisie.batterieKwh * Math.max(0, saisie.cibleRechargePourcent - saisie.seuilRechargePourcent)) / 100, saisie)} min</b>
+            </div>
+            <div className="b-sect">Énergie dans vos forfaits depuis Paris, l’hiver</div>
+            {exemples.map((x) => (
+              <div key={x.zone} className="b-row">
+                <span>
+                  {x.zone}, {versEuros(x.prix)} €
+                </span>
+                <b className="num">
+                  {(x.energie.coutCents / 100).toFixed(2).replace(".", ",")} € · {Math.round((x.energie.coutCents / Math.max(1, x.prix)) * 100)} %
+                </b>
+              </div>
+            ))}
+          </div>
+        ) : null}
         <div className="b-actions-row" style={{ gridColumn: "1 / -1", alignItems: "center" }}>
           <button type="submit" className="b-btn" disabled={pending}>
             {pending ? "…" : "Enregistrer"}

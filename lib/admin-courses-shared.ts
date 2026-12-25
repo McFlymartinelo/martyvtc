@@ -1,4 +1,5 @@
 import type { StatutReservation } from "@prisma/client";
+import { dureeTrajet } from "@/lib/vehicule-electrique";
 
 /** Une course telle que l'admin la manipule côté client (dates en ISO, montants en centimes). */
 export type CourseDTO = {
@@ -71,13 +72,8 @@ export const MODES: Record<string, string> = {
   virement: "Virement",
 };
 
-/** Durée affichée dans l'agenda quand aucune durée n'a été saisie. */
-export function dureeCourse(c: Pick<CourseDTO, "dureeMinutes" | "typeCourse" | "heuresDisposition">) {
-  if (c.dureeMinutes) return c.dureeMinutes;
-  if (c.typeCourse === "disposition") return (c.heuresDisposition ?? 3) * 60;
-  if (c.typeCourse === "aeroport") return 60;
-  return 40;
-}
+/** Durée saisie, ou estimée d'après le type et les zones. */
+export const dureeCourse = (c: Pick<CourseDTO, "dureeMinutes" | "typeCourse" | "heuresDisposition" | "zoneDepart" | "zoneArrivee">) => dureeTrajet(c);
 
 export function resteDu(c: Pick<CourseDTO, "statut" | "montant" | "paye">) {
   if (c.statut === "ANNULEE" || !c.montant) return 0;

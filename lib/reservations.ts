@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { creneauEstLibre } from "@/lib/disponibilites";
 import { parseDateHeureParis } from "@/lib/dates";
 import { estimerDevis, type TypeCourse } from "@/lib/quote";
-import { chargerTarifs } from "@/lib/reglages";
+import { chargerReglages } from "@/lib/reglages";
 import type { ZoneId } from "@/config/tarifs";
 import type { ReservationInput } from "@/lib/validations/reservation";
 
@@ -26,6 +26,7 @@ export async function creerReservation(userId: string, input: ReservationInput) 
     throw new ReservationError("Impossible de réserver dans le passé.");
   }
 
+  const { tarifs, electrique } = await chargerReglages();
   const devis = estimerDevis({
     typeCourse: input.typeCourse,
     zoneDepart: input.zoneDepart as ZoneId,
@@ -33,12 +34,12 @@ export async function creerReservation(userId: string, input: ReservationInput) 
     dateHeure,
     heuresDisposition: input.heuresDisposition,
     siegeEnfant: input.siegeEnfant,
-  }, await chargerTarifs());
+  }, tarifs);
 
   try {
     return await prisma.$transaction(
       async (tx) => {
-        const libre = await creneauEstLibre(dateHeure, tx);
+        const libre = await creneauEstLibre(dateHeure, input, electrique, tx);
         if (!libre) {
           throw new ReservationError("Ce créneau n'est plus disponible.", 409);
         }

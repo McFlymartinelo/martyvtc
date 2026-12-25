@@ -30,13 +30,15 @@ export type Creneau = {
 };
 
 type Props = {
+  /** Trajet demandé : sa durée décide des créneaux possibles. */
+  trajet: { typeCourse: string; zoneDepart: string; zoneArrivee: string; heuresDisposition: number };
   value?: string;
   onSelect: (iso: string) => void;
 };
 
 const WEEKDAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
-export function AvailabilityCalendar({ value, onSelect }: Props) {
+export function AvailabilityCalendar({ trajet, value, onSelect }: Props) {
   const selectedDayKey = value ? value.slice(0, 10) : null;
   const [cursor, setCursor] = useState(() => (selectedDayKey ? startOfMonth(parseISO(selectedDayKey)) : startOfMonth(new Date())));
   const [dayKey, setDayKey] = useState<string | null>(selectedDayKey);
@@ -52,6 +54,7 @@ export function AvailabilityCalendar({ value, onSelect }: Props) {
     }
   }, [selectedDayKey]);
 
+  const { typeCourse, zoneDepart, zoneArrivee, heuresDisposition } = trajet;
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -59,7 +62,8 @@ export function AvailabilityCalendar({ value, onSelect }: Props) {
     const annee = cursor.getFullYear();
     const mois = cursor.getMonth() + 1;
 
-    fetch(`/api/disponibilites?annee=${annee}&mois=${mois}`, { cache: "no-store" })
+    const requete = new URLSearchParams({ annee: String(annee), mois: String(mois), typeCourse, zoneDepart, zoneArrivee, heuresDisposition: String(heuresDisposition) });
+    fetch(`/api/disponibilites?${requete}`, { cache: "no-store" })
       .then(async (response) => {
         const data = (await response.json()) as { creneaux?: Creneau[]; error?: string; offline?: boolean };
         if (data.offline || !response.ok) {
@@ -83,7 +87,7 @@ export function AvailabilityCalendar({ value, onSelect }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [cursor, reloadKey]);
+  }, [cursor, reloadKey, typeCourse, zoneDepart, zoneArrivee, heuresDisposition]);
 
   const days = useMemo(() => {
     const start = startOfWeek(startOfMonth(cursor), { weekStartsOn: 1 });

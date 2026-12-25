@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { DELETE, PATCH } from "@/app/api/reservations/[id]/route";
-import { enregistrerTarifs, reinitialiserTarifs } from "@/app/admin/reglages/actions";
+import { enregistrerElectrique, enregistrerTarifs, reinitialiserTarifs } from "@/app/admin/reglages/actions";
 import { prisma } from "@/lib/prisma";
+import { getDisponibilitesMois } from "@/lib/disponibilites";
 import { REGLAGES_DEFAUT, chargerReglages, chargerTarifs } from "@/lib/reglages";
 import { creerReservation } from "@/lib/reservations";
 import { reservationSchema } from "@/lib/validations/reservation";
+import type { Trajet } from "@/lib/vehicule-electrique";
 import { connecter, creerClient, creerCourse } from "./outils";
 
 const demande = (dateHeure = "2099-07-15T08:00") =>
@@ -50,6 +52,36 @@ describe("réservation en ligne", () => {
     const r = await creerReservation(userId, demande());
     await prisma.reservation.update({ where: { id: r.id }, data: { statut: "ANNULEE" } });
     await expect(creerReservation(userId, demande())).resolves.toBeTruthy();
+  });
+});
+
+describe("créneaux et van électrique", () => {
+  const ouvrir = (heureDebut: string, heureFin: string) => prisma.disponibilite.create({ data: { date: new Date("2099-07-15T00:00:00Z"), heureDebut, heureFin } });
+  const beauvais = (dateHeure: string) => ({ ...demande(dateHeure), typeCourse: "aeroport" as const, zoneArrivee: "beauvais" as const });
+  const libres = async (trajet?: Trajet) =>
+    (await getDisponibilitesMois(2099, 7, trajet)).filter((c) => c.estDisponible).map((c) => c.heureDebut);
+
+  it("bloque le créneau suivant tant que le van n'est pas revenu", async () => {
+    await ouvrir("10:00", "12:00");
+    await ouvrir("14:00", "16:00");
+    await creerReservation(userId, beauvais("2099-07-15T08:00")); // 85 min + 85 min de retour : 10 h 50
+    expect(await libres()).toEqual(["14:00"]);
+    await expect(creerReservation(userId, demande("2099-07-15T10:00"))).rejects.toMatchObject({ status: 409 });
+    await expect(creerReservation(userId, demande("2099-07-15T14:00"))).resolves.toBeTruthy();
+  });
+
+  it("ne propose pas un trajet trop long juste avant une course", async () => {
+    await ouvrir("10:00", "12:00");
+    await creerReservation(userId, demande("2099-07-15T10:00"));
+    expect(await libres()).toEqual(["08:00"]);
+    expect(await libres({ typeCourse: "aeroport", zoneDepart: "paris", zoneArrivee: "beauvais" })).toEqual([]);
+  });
+
+  it("enregistre les réglages du van et refuse une valeur hors limites", async () => {
+    const e = REGLAGES_DEFAUT.electrique;
+    expect(await enregistrerElectrique({ ...e, batterieKwh: 115, prixDomicileCents: 15.89 })).toEqual({ ok: true });
+    expect((await chargerReglages()).electrique).toMatchObject({ batterieKwh: 115, prixDomicileCents: 15.89 });
+    expect((await enregistrerElectrique({ ...e, batterieKwh: 0 })).ok).toBe(false);
   });
 });
 

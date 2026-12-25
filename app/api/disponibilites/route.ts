@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { jourUtc } from "@/lib/dates";
 import { getDisponibilitesMois } from "@/lib/disponibilites";
-import { disponibiliteJourSchema, disponibiliteSchema } from "@/lib/validations/disponibilite";
+import { disponibiliteJourSchema, disponibiliteSchema, trajetSchema } from "@/lib/validations/disponibilite";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -15,8 +15,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Mois invalide." }, { status: 400 });
   }
 
+  // trajet envisagé : une course longue ne tient pas dans tous les créneaux
+  const trajet = trajetSchema.safeParse(Object.fromEntries(Array.from(searchParams)));
+
   try {
-    const creneaux = await getDisponibilitesMois(annee, mois);
+    const creneaux = await getDisponibilitesMois(annee, mois, trajet.success ? trajet.data : undefined);
     return NextResponse.json({ creneaux });
   } catch (error) {
     console.error(error);

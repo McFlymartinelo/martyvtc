@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PageHead } from "@/components/admin/bureau/Sidebar";
+import { estElectrique } from "@/lib/vehicule-electrique";
 import { eur, jourCourt, jourLong } from "@/components/admin/bureau/format";
 import { JustificatifField, type Fichier } from "@/components/admin/bureau/JustificatifField";
 import { ymdInZone } from "@/lib/dates";
@@ -89,7 +90,7 @@ export function VehiculeView({ vehicule, documents, entretiens }: { vehicule: Ve
                     <span>Rythme, consommation</span>
                     <b>
                       {vehicule.rythmeKmJour ? `${km(Math.round(vehicule.rythmeKmJour * 30))} / mois` : "—"}
-                      {vehicule.consommation ? ` · ${String(vehicule.consommation).replace(".", ",")} L/100` : ""}
+                      {vehicule.consommation ? ` · ${String(vehicule.consommation).replace(".", ",")} ${estElectrique(vehicule.energie) ? "kWh" : "L"}/100` : ""}
                     </b>
                   </div>
 
@@ -278,7 +279,7 @@ function VehiculeDrawer({ v, onClose }: { v: VehiculeDTO | null; onClose: () => 
         <div className="b-drawer-b b-fg">
           <div className="b-f">
             <label htmlFor="veh-modele">Modèle</label>
-            <input id="veh-modele" value={f.modele} onChange={set("modele")} placeholder="Ex. Mercedes Classe E 300de" required />
+            <input id="veh-modele" value={f.modele} onChange={set("modele")} placeholder="Ex. Mercedes EQV 300" required />
           </div>
           <div className="b-fg c2">
             <div className="b-f">
