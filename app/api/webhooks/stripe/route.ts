@@ -78,12 +78,16 @@ export async function POST(request: Request) {
   }
 
   if (event.type === "charge.refunded") {
-    const paymentIntent =
-      typeof event.data.object.payment_intent === "string" ? event.data.object.payment_intent : null;
+    const charge = event.data.object;
+    const paymentIntent = typeof charge.payment_intent === "string" ? charge.payment_intent : null;
     if (paymentIntent) {
       await prisma.paiement.updateMany({
-        where: { stripePaymentIntentId: paymentIntent },
-        data: { statut: "REMBOURSE" },
+        where: { stripePaymentIntentId: paymentIntent, statut: { not: "REMBOURSE" } },
+        // remboursement partiel : le paiement reste actif pour ce qui n'a pas été rendu
+        data:
+          charge.refunded === false
+            ? { montant: charge.amount - charge.amount_refunded }
+            : { statut: "REMBOURSE", montant: charge.amount },
       });
     }
   }
