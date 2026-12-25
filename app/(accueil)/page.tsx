@@ -14,12 +14,8 @@ const euros = (c: number) =>
   new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: c % 100 ? 2 : 0 }).format(c / 100);
 const forfait = (t: Tarifs, a: string, b: string) => t.grille[[a, b].sort().join("-")];
 
-// Avis repris de l'ancien accueil : à remplacer par de vrais témoignages clients.
-const AVIS = [
-  { texte: "Ponctuel à la minute, voiture impeccable, zéro blabla. C’est exactement ce que je cherche.", nom: "Camille R.", trajet: "de CDG au 8e" },
-  { texte: "J’ai arrêté les plateformes après deux courses avec lui. Simple, humain, tarif clair.", nom: "Julien M.", trajet: "soirée d’entreprise" },
-  { texte: "Mise à disposition toute une journée client. Discret, toujours là au bon moment.", nom: "Sofia K.", trajet: "à la journée" },
-];
+/** Vrais avis clients, publiés avec leur accord. Tant que la liste est vide, la section n'apparaît pas. */
+const AVIS: { texte: string; nom: string; trajet: string }[] = [];
 
 export default async function HomePage() {
   const t = await chargerTarifs();
@@ -143,21 +139,23 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="letters wrap" aria-labelledby="avis-titre">
-        <h2 id="avis-titre">
-          Ce qu’on m’a <i>écrit</i>
-        </h2>
-        <div className="l-grid">
-          {AVIS.map((a) => (
-            <figure key={a.nom} className="l-card">
-              <blockquote>« {a.texte} »</blockquote>
-              <figcaption>
-                <b>{a.nom}</b> · {a.trajet}
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      </section>
+      {AVIS.length > 0 ? (
+        <section className="letters wrap" aria-labelledby="avis-titre">
+          <h2 id="avis-titre">
+            Ce qu’on m’a <i>écrit</i>
+          </h2>
+          <div className="l-grid">
+            {AVIS.map((a) => (
+              <figure key={a.nom} className="l-card">
+                <blockquote>« {a.texte} »</blockquote>
+                <figcaption>
+                  <b>{a.nom}</b> · {a.trajet}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className="faq wrap" aria-labelledby="faq-titre">
         <div>
