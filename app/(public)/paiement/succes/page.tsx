@@ -30,7 +30,7 @@ export default async function PaiementSuccesPage({
           <h1 className="display-title mt-2">Paiement reçu.</h1>
           <p className="lead mx-auto mt-3 max-w-lg">
             {paiement?.reservation.statut === "ANNULEE"
-              ? "Cette course avait été annulée entre-temps. Contactez-moi pour le remboursement."
+              ? "Cette course avait été annulée entre-temps : votre paiement vous sera remboursé."
               : "Votre trajet est confirmé. Un reçu vous a été envoyé par e-mail."}
           </p>
         </div>

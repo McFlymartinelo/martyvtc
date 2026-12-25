@@ -91,6 +91,8 @@ export async function envoyerRecuPaiement(params: {
   arrivee: string;
   dateLabel: string;
   montantCents: number;
+  /** Course annulée avant l'arrivée du paiement. */
+  annulee?: boolean;
 }) {
   const safe = {
     nom: escapeHtml(params.nom),
@@ -98,10 +100,13 @@ export async function envoyerRecuPaiement(params: {
     arrivee: escapeHtml(params.arrivee),
     dateLabel: escapeHtml(params.dateLabel),
   };
+  const fin = params.annulee
+    ? `Cette course avait été annulée avant votre paiement : il vous sera remboursé. Une question ? Appelez-moi au ${escapeHtml(brand.contact.telephone)}.`
+    : "Merci. À très vite à bord.";
 
   await sendOrLog({
     to: params.to,
-    subject: `Reçu de paiement — ${brand.name}`,
+    subject: params.annulee ? `Paiement à rembourser — ${brand.name}` : `Reçu de paiement — ${brand.name}`,
     html: layout(
       "Paiement reçu",
       `<p style="margin:0 0 12px">Bonjour ${safe.nom},</p>
@@ -110,7 +115,7 @@ export async function envoyerRecuPaiement(params: {
        )}</strong>.</p>
        <p style="margin:0 0 4px"><strong style="color:#1b1b18">${safe.depart}</strong> → <strong style="color:#1b1b18">${safe.arrivee}</strong></p>
        <p style="margin:0">${safe.dateLabel}</p>
-       <p style="margin:16px 0 0">Merci. À très vite à bord.</p>`,
+       <p style="margin:16px 0 0">${fin}</p>`,
     ),
   });
 }

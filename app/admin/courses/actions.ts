@@ -100,6 +100,7 @@ export async function enregistrerCourse(id: string | null, input: CourseInput): 
       heuresDisposition: d.typeCourse === "disposition" ? d.heuresDisposition ?? 3 : null,
       siegeEnfant: d.siegeEnfant,
       statut: d.statut,
+      ...(d.statut === "ANNULEE" ? {} : { acompteConserve: false }),
       source: d.source,
       commentaire: d.commentaire,
       notesInternes: d.notesInternes,
@@ -118,7 +119,7 @@ export async function enregistrerCourse(id: string | null, input: CourseInput): 
 export async function changerStatut(id: string, statut: StatutReservation): Promise<ActionResult> {
   await exigerAdmin();
   try {
-    await prisma.reservation.update({ where: { id }, data: { statut } });
+    await prisma.reservation.update({ where: { id }, data: { statut, acompteConserve: false } });
     if (statut === "ANNULEE") await annulerCheckoutEnAttente(id);
     rafraichir();
     return { ok: true, id };
@@ -137,6 +138,23 @@ export async function encaisserSolde(id: string, mode: z.infer<typeof modes>): P
   const course = await prisma.reservation.findUnique({ where: { id }, select: { id: true } });
   if (!course) return { ok: false, error: "Course introuvable." };
   if (!(await encaisserSoldes({ id }, mode))) return { ok: false, error: "Cette course est déjà soldée." };
+  rafraichir();
+  return { ok: true, id };
+}
+
+/**
+ * Règle le sort d'un paiement reçu pour une course annulée : remboursé (hors du site : Stripe, virement,
+ * espèces), ou conservé selon les CGV. Aucun argent n'est envoyé d'ici.
+ */
+export async function reglerAnnulation(id: string, choix: "rembourse" | "conserve"): Promise<ActionResult> {
+  await exigerAdmin();
+  if (choix !== "rembourse" && choix !== "conserve") return { ok: false, error: "Choix invalide." };
+  const aRegler = { statut: "ANNULEE", acompteConserve: false } as const;
+  const { count } =
+    choix === "rembourse"
+      ? await prisma.paiement.updateMany({ where: { reservationId: id, statut: "PAYE", reservation: aRegler }, data: { statut: "REMBOURSE" } })
+      : await prisma.reservation.updateMany({ where: { id, ...aRegler, paiements: { some: { statut: "PAYE" } } }, data: { acompteConserve: true } });
+  if (!count) return { ok: false, error: "Rien à rembourser sur cette course." };
   rafraichir();
   return { ok: true, id };
 }

@@ -32,26 +32,21 @@ export async function POST(request: Request) {
       return NextResponse.json({ received: true });
     }
 
-    const paiement = await prisma.paiement.updateMany({
-      where: { stripeCheckoutId: session.id },
-      data: {
-        statut: "PAYE",
-        stripePaymentIntentId:
-          typeof session.payment_intent === "string" ? session.payment_intent : undefined,
-      },
-    });
-
-    if (paiement.count === 0 && session.id) {
-      await prisma.paiement.create({
-        data: {
-          reservationId,
-          stripeCheckoutId: session.id,
-          stripePaymentIntentId:
-            typeof session.payment_intent === "string" ? session.payment_intent : null,
-          montant: session.amount_total ?? 0,
-          statut: "PAYE",
-        },
+    const donnees = {
+      statut: "PAYE" as const,
+      stripePaymentIntentId: typeof session.payment_intent === "string" ? session.payment_intent : undefined,
+    };
+    const connu = await prisma.paiement.findUnique({ where: { stripeCheckoutId: session.id }, select: { statut: true } });
+    // événement déjà traité (Stripe peut le renvoyer) : ne pas annuler un remboursement
+    const nouveau = connu?.statut !== "PAYE" && connu?.statut !== "REMBOURSE";
+    if (nouveau) {
+      await prisma.paiement.upsert({
+        where: { stripeCheckoutId: session.id },
+        update: donnees,
+        create: { ...donnees, reservationId, stripeCheckoutId: session.id, montant: session.amount_total ?? 0 },
       });
+      // nouvel argent sur une course dont l'acompte était conservé : à examiner de nouveau
+      await prisma.reservation.updateMany({ where: { id: reservationId, acompteConserve: true }, data: { acompteConserve: false } });
     }
 
     // un paiement tardif ne rouvre pas une course annulée ou terminée
@@ -63,16 +58,13 @@ export async function POST(request: Request) {
       where: { id: reservationId },
       include: { user: true, paiements: true },
     });
-    if (reservation.statut === "ANNULEE") {
-      console.warn(`[stripe] paiement reçu pour la course annulée n° ${reservation.numero} : à rembourser`);
-    }
-
     if (reservation.user.email) await envoyerRecuPaiement({
       to: reservation.user.email,
       nom: reservation.user.name ?? "client",
       depart: reservation.depart,
       arrivee: reservation.arrivee,
       dateLabel: formatDateLongue(reservation.dateHeure),
+      annulee: reservation.statut === "ANNULEE",
       montantCents: session.amount_total ?? reservation.paiements.at(-1)?.montant ?? 0,
     });
   }
@@ -86,12 +78,16 @@ export async function POST(request: Request) {
   }
 
   if (event.type === "charge.refunded") {
-    const paymentIntent =
-      typeof event.data.object.payment_intent === "string" ? event.data.object.payment_intent : null;
+    const charge = event.data.object;
+    const paymentIntent = typeof charge.payment_intent === "string" ? charge.payment_intent : null;
     if (paymentIntent) {
       await prisma.paiement.updateMany({
-        where: { stripePaymentIntentId: paymentIntent },
-        data: { statut: "REMBOURSE" },
+        where: { stripePaymentIntentId: paymentIntent, statut: { not: "REMBOURSE" } },
+        // remboursement partiel : le paiement reste actif pour ce qui n'a pas été rendu
+        data:
+          charge.refunded === false
+            ? { montant: charge.amount - charge.amount_refunded }
+            : { statut: "REMBOURSE", montant: charge.amount },
       });
     }
   }

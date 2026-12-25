@@ -1,5 +1,5 @@
 import { chargerClientsMini, chargerCourses } from "@/lib/admin-courses";
-import { SOURCES, TYPES, dureeCourse, nomClient, resteDu, type CourseDTO } from "@/lib/admin-courses-shared";
+import { SOURCES, TYPES, aRembourser, dureeCourse, nomClient, resteDu, type CourseDTO } from "@/lib/admin-courses-shared";
 import { ajouterJours, ajouterMois, lundiDe } from "@/lib/admin-agenda";
 import { heureMinuteParis, ymdInZone, zonedLocalToUtc } from "@/lib/dates";
 import { referenceDevis } from "@/lib/devis-shared";
@@ -49,7 +49,13 @@ export async function getBureauDashboard() {
   const [recentes, anciennes, clients, creneaux7j, devisAcceptes] = await Promise.all([
     chargerCourses({ dateHeure: { gte: debutHistoriqueUtc } }),
     // hors fenêtre : seulement ce qui peut encore demander une action
-    chargerCourses({ statut: { in: ["TERMINEE", "EN_ATTENTE", "CONFIRMEE"] }, dateHeure: { lt: debutHistoriqueUtc } }),
+    chargerCourses({
+      dateHeure: { lt: debutHistoriqueUtc },
+      OR: [
+        { statut: { in: ["TERMINEE", "EN_ATTENTE", "CONFIRMEE"] } },
+        { statut: "ANNULEE", acompteConserve: false, paiements: { some: { statut: "PAYE" } } },
+      ],
+    }),
     chargerClientsMini(),
     prisma.disponibilite.count({
       where: {
@@ -97,6 +103,14 @@ export async function getBureauDashboard() {
   for (const c of [...anciennes.filter((c) => c.statut !== "TERMINEE"), ...recentes]) {
     const qui = nomClient(c.client);
     const finCourse = new Date(c.dateHeure).getTime() + dureeCourse(c) * 60000;
+    if (aRembourser(c) > 0) {
+      aTraiter.push({
+        ton: "rouge",
+        texte: `À rembourser ${euros(aRembourser(c))} : ${qui}`,
+        detail: `bon n° ${c.numero} annulé, course du ${libelleCourt(c.dateHeure)}`,
+        courseId: c.id,
+      });
+    }
     if (c.statut === "EN_ATTENTE" && !passee(c)) {
       aTraiter.push({ ton: "laiton", texte: `Demande à confirmer : ${qui}`, detail: libelleCourt(c.dateHeure), courseId: c.id });
     } else if (c.statut === "EN_ATTENTE") {

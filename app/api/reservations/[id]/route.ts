@@ -25,7 +25,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   try {
     const reservation = await prisma.reservation.update({
       where: { id: params.id },
-      data: { statut: parsed.data.statut },
+      data: { statut: parsed.data.statut, acompteConserve: false },
     });
     if (parsed.data.statut === "ANNULEE") {
       await annulerCheckoutEnAttente(reservation.id);

@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/webhooks/stripe/route";
+import { envoyerRecuPaiement } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
 import { creerClient, creerCourse } from "./outils";
 
@@ -47,10 +48,38 @@ describe("webhook Stripe", () => {
     expect((await course()).paiements[0].statut).toBe("REMBOURSE");
   });
 
+  it("garde le reste à rembourser après un remboursement partiel", async () => {
+    await payer();
+    const rembourser = (amount_refunded: number) =>
+      recevoir("charge.refunded", { id: "ch_1", payment_intent: "pi_1", amount: 2000, amount_refunded, refunded: amount_refunded === 2000 });
+    await rembourser(500);
+    expect((await course()).paiements).toMatchObject([{ statut: "PAYE", montant: 1500 }]);
+    await rembourser(2000);
+    expect((await course()).paiements).toMatchObject([{ statut: "REMBOURSE", montant: 2000 }]);
+    // événement partiel reçu en retard
+    await rembourser(500);
+    expect((await course()).paiements).toMatchObject([{ statut: "REMBOURSE", montant: 2000 }]);
+  });
+
   it.each(["ANNULEE", "TERMINEE"] as const)("ne rouvre pas une course %s", async (statut) => {
     await prisma.reservation.update({ where: { id: courseId }, data: { statut } });
     await payer();
     // le paiement reste enregistré, pour pouvoir le rembourser
     expect(await course()).toMatchObject({ statut, paiements: [{ statut: "PAYE" }] });
+  });
+
+  it("prévient le client que le paiement d'une course annulée sera remboursé", async () => {
+    await prisma.reservation.update({ where: { id: courseId }, data: { statut: "ANNULEE", acompteConserve: true } });
+    await payer();
+    expect(envoyerRecuPaiement).toHaveBeenLastCalledWith(expect.objectContaining({ annulee: true }));
+    // argent reçu après la décision : l'alerte doit revenir
+    expect((await course()).acompteConserve).toBe(false);
+  });
+
+  it("ne rétablit pas un paiement remboursé quand l'événement est renvoyé", async () => {
+    await payer();
+    await recevoir("charge.refunded", { id: "ch_1", payment_intent: "pi_1" });
+    await payer();
+    expect((await course()).paiements[0].statut).toBe("REMBOURSE");
   });
 });
