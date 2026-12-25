@@ -248,8 +248,8 @@ function Hebdo({ semaines }: { semaines: Semaine[] }) {
           const v = (haut * i) / 4;
           return (
             <g key={i}>
-              <line x1={pl} x2={W} y1={y(v)} y2={y(v)} stroke={i ? "#E9E1D0" : "#7A756A"} strokeWidth={1} />
-              <text x={pl - 8} y={y(v) + 4} textAnchor="end" fontSize={11.5} fill="#7A756A" style={{ fontVariantNumeric: "lining-nums" }}>
+              <line x1={pl} x2={W} y1={y(v)} y2={y(v)} stroke={i ? "#E9E1D0" : "#6F6A5F"} strokeWidth={1} />
+              <text x={pl - 8} y={y(v) + 4} textAnchor="end" fontSize={11.5} fill="#6F6A5F" style={{ fontVariantNumeric: "lining-nums" }}>
                 {i ? `${(v / 100).toLocaleString("fr-FR")} €` : "0"}
               </text>
             </g>
@@ -266,12 +266,12 @@ function Hebdo({ semaines }: { semaines: Semaine[] }) {
               {h > 0 ? (
                 <path
                   d={`M${x},${H - pb} V${top + r} Q${x},${top} ${x + r},${top} H${x + w - r} Q${x + w},${top} ${x + w},${top + r} V${H - pb} Z`}
-                  fill={s.enCours ? "#B08A4A" : "#173A2E"}
+                  fill={s.enCours ? "#8C6A32" : "#173A2E"}
                   opacity={hover == null || hover === i ? 1 : 0.55}
                 />
               ) : null}
               {i % 2 === 1 || s.enCours ? (
-                <text x={x + w / 2} y={H - 8} textAnchor="middle" fontSize={11.5} fill="#7A756A" style={{ fontVariantNumeric: "lining-nums" }}>
+                <text x={x + w / 2} y={H - 8} textAnchor="middle" fontSize={11.5} fill="#6F6A5F" style={{ fontVariantNumeric: "lining-nums" }}>
                   {libelleJour(s.debut)}
                 </text>
               ) : null}

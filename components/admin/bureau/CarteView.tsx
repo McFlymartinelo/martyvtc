@@ -71,7 +71,7 @@ function chargerLeaflet(): Promise<Leaflet | null> {
 
 const VERT = "#173A2E";
 const ROUGE = "#A8322A";
-const LAITON = "#B08A4A";
+const LAITON = "#8C6A32";
 
 /* ---------- page ---------- */
 

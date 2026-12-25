@@ -62,12 +62,12 @@ export default async function HomePage() {
             <i>pas une application.</i>
           </h1>
           <p className="letter">
-            Bonjour. Je m’appelle {brand.name}, je conduis seul, et je fais ce métier comme on le faisait avant : à l’heure, en silence si vous préférez, avec une
+            Bonjour. Je m’appelle {brand.prenom}, je conduis seul, et je fais ce métier comme on le faisait avant : à l’heure, en silence si vous préférez, avec une
             voiture propre et un prix que vous connaissez avant de monter. Aéroports, gares, dîners, journées entières.
           </p>
           <div className="sign">
             <span className="scrib" aria-hidden>
-              {brand.name}
+              {brand.prenom}
             </span>
             <small>
               Chauffeur VTC indépendant
@@ -182,7 +182,7 @@ export default async function HomePage() {
           <Link className="btn" href="/reservation">
             Réserver un trajet
           </Link>
-          <a className="btn btn-line" href={whatsappHref(`Bonjour ${brand.name}, je voudrais un trajet.`)} target="_blank" rel="noopener noreferrer">
+          <a className="btn btn-line" href={whatsappHref(`Bonjour ${brand.prenom}, je voudrais un trajet.`)} target="_blank" rel="noopener noreferrer">
             M’écrire sur WhatsApp
           </a>
         </div>

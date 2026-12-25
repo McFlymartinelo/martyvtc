@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
+import { MartyLogo } from "@/components/brand/MartySymbol";
 
 type Item = { href: string; label: string; exact?: boolean; badge?: number; soon?: boolean };
 
@@ -55,11 +56,8 @@ export function Sidebar({
   return (
     <aside className="b-side">
       <Link href="/admin" className="b-wm" aria-label="Le bureau, tableau de bord">
-        <span className="b-crest">M</span>
-        <span>
-          <b>Marty</b>
-          <small>le bureau</small>
-        </span>
+        <MartyLogo className="b-logo" />
+        <small>le bureau</small>
       </Link>
       <nav className="b-menu" aria-label="Navigation admin">
         {groups.map((group) => (

@@ -1,4 +1,5 @@
 import { brand } from "@/config/brand";
+import { MartyLogo } from "@/components/brand/MartySymbol";
 import { eur2, jourLong } from "@/components/admin/bureau/format";
 import { CHIP_FACTURE, ETATS_FACTURE, htFacture, type FactureDTO } from "@/lib/factures-shared";
 import { renseigne, type Entreprise } from "@/lib/reglages-shared";
@@ -14,7 +15,7 @@ export function FactureDocument({ f, entreprise: ex, children }: { f: FactureDTO
     <article className="b-doc" aria-labelledby="doc-titre">
       <header className="b-doc-head">
         <div>
-          <div className="b-doc-brand">{brand.name}</div>
+          <div className="b-doc-brand"><MartyLogo title={brand.name} /></div>
           <div className="b-doc-sub">
             {renseigne(ex.nom) ?? brand.legalName}
             {renseigne(ex.adresse) ? (

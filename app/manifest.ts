@@ -14,7 +14,7 @@ export default function manifest(): MetadataRoute.Manifest {
     display_override: ["standalone", "minimal-ui"],
     orientation: "any",
     background_color: brand.colors.background,
-    theme_color: brand.colors.background,
+    theme_color: brand.colors.accent,
     categories: ["travel", "lifestyle"],
     icons: [
       {
@@ -28,6 +28,12 @@ export default function manifest(): MetadataRoute.Manifest {
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
+      },
+      {
+        src: "/icons/maskable-192.png",
+        sizes: "192x192",
+        type: "image/png",
+        purpose: "maskable",
       },
       {
         src: "/icons/maskable-512.png",

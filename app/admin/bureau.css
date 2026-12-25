@@ -9,9 +9,9 @@
   --b-paper: #fbf8f1;
   --b-ink: #1b1b18;
   --b-ink-2: #4a4740;
-  --b-ink-3: #7a756a;
+  --b-ink-3: #6f6a5f;
   --b-rule: #d3c9b4;
-  --b-brass: #b08a4a;
+  --b-brass: #8c6a32;
   --b-brass-soft: #efe3cb;
   --b-brass-ink: #6a4f1f;
   --b-red: #a8322a;
@@ -66,16 +66,11 @@
 }
 .b-wm {
   display: inline-flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
   padding: 0 22px;
   text-decoration: none;
-}
-.b-wm b {
-  font-style: italic;
-  font-weight: 600;
-  font-size: 28px;
-  letter-spacing: -0.02em;
 }
 .b-wm small {
   display: block;
@@ -84,19 +79,11 @@
   font-style: italic;
   font-weight: 400;
   letter-spacing: 0;
-  margin-top: -4px;
 }
-.b-crest {
-  width: 30px;
+/* logo vectoriel : components/brand/MartySymbol.tsx */
+.b-logo {
   height: 30px;
-  border: 1.5px solid currentColor;
-  border-radius: 50% 50% 4px 4px;
-  display: inline-grid;
-  place-items: center;
-  font-style: italic;
-  font-size: 17px;
-  font-weight: 600;
-  flex-shrink: 0;
+  width: auto;
 }
 .b-menu {
   margin-top: 22px;
@@ -601,7 +588,7 @@
 }
 .b-sect {
   font-size: 13px;
-  color: var(--b-brass);
+  color: var(--b-brass-ink);
   font-weight: 600;
   margin: 22px 0 6px;
   font-variant-caps: all-small-caps;
@@ -1330,7 +1317,12 @@
   font-style: italic;
   color: var(--b-green);
   line-height: 1;
-  margin-bottom: 10px;
+  margin-bottom: 14px;
+}
+.b-doc-brand svg {
+  display: block;
+  height: 34px;
+  width: auto;
 }
 .b-doc-sub {
   font-size: 13.5px;
@@ -1344,7 +1336,7 @@
   margin: 0;
   font-size: 13px;
   font-weight: 600;
-  color: var(--b-brass);
+  color: var(--b-brass-ink);
   font-variant-caps: all-small-caps;
   letter-spacing: 0.1em;
 }

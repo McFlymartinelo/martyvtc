@@ -11,6 +11,7 @@
   --ink-3: #6f6a5f;
   --rule: #d3c9b4;
   --brass: #8c6a32;
+  --brass-ink: #6a4f1f;
   --gold: #d9c08e;
   --red: #a8322a;
   --serif: var(--font-bureau), "Source Serif 4", "Iowan Old Style", Georgia, serif;
@@ -55,32 +56,21 @@
 /* logo */
 .maitre .wm {
   display: inline-flex;
-  align-items: baseline;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
   text-decoration: none;
   color: var(--green);
 }
-.maitre .wm b {
-  font-style: italic;
-  font-weight: 600;
-  font-size: 34px;
-  letter-spacing: -0.02em;
+/* logo vectoriel : components/brand/MartySymbol.tsx */
+.maitre .wm .logo {
+  height: 34px;
+  width: auto;
+  flex-shrink: 0;
 }
 .maitre .wm small {
+  white-space: nowrap;
   font-size: 14px;
   color: #8a8475;
-}
-.maitre .crest {
-  width: 34px;
-  height: 34px;
-  border: 1.5px solid currentColor;
-  border-radius: 50% 50% 4px 4px;
-  display: inline-grid;
-  place-items: center;
-  font-style: italic;
-  font-size: 19px;
-  font-weight: 600;
-  align-self: center;
 }
 
 /* boutons */
@@ -451,7 +441,7 @@
 }
 .accueil .svc .n {
   font-size: 15px;
-  color: var(--brass);
+  color: var(--brass-ink);
 }
 .accueil .svc h2 {
   margin-top: 10px;
@@ -557,7 +547,7 @@
   right: 4px;
   top: 14px;
   font-size: 26px;
-  color: var(--brass);
+  color: var(--brass-ink);
   transition: transform 0.2s;
 }
 .accueil details[open] summary::after {
@@ -666,8 +656,8 @@
   .maitre header.top {
     height: 68px;
   }
-  .maitre .wm b {
-    font-size: 28px;
+  .maitre .wm .logo {
+    height: 28px;
   }
   .maitre header .right {
     gap: 14px;
@@ -856,7 +846,7 @@
   letter-spacing: 0.08em;
   font-size: 15px;
   font-weight: 500;
-  color: var(--brass);
+  color: var(--brass-ink);
 }
 .maitre .lead {
   font-size: 19px;
@@ -1034,8 +1024,8 @@
   .auth-haut .wm {
     display: inline-flex;
   }
-  .maitre .auth-haut .wm b {
-    font-size: 26px;
+  .maitre .auth-haut .wm .logo {
+    height: 28px;
   }
   .auth-form {
     padding: 32px 20px 48px;

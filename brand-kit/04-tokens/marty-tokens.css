@@ -1,72 +1,51 @@
 /*
- * Marty — design tokens v1.0
- *
- * Correspondance avec config/brand.ts (brand.colors) :
- *   --marty-bg              -> colors.background       #070707
- *   --marty-surface         -> colors.surface          #101010
- *   --marty-surface-raised  -> colors.surfaceRaised    #161616
- *   --marty-border          -> colors.border           #242424
- *   --marty-accent          -> colors.accent           #C6FF3D
- *   --marty-on-accent       -> colors.accentForeground #0A0A0A
- *   --marty-ink             -> colors.secondary        #F4F1EA
- *   --marty-muted           -> colors.muted            #8A8A86
- *   --marty-danger          -> colors.danger           #FF4D4D
- *   --marty-font-display    -> fonts.display           "Space Grotesk"
- *   --marty-font-body       -> fonts.body              "DM Sans"
- * Ajouts (absents de brand.ts, documentes dans le guide p.8-10) :
- *   --marty-white, --marty-black, --marty-muted-on-light
- * Rayons et espacements : memes valeurs que --aura-r-* et --aura-space-*
- * de src/aura/aura.css.
- * Polices : Google Fonts, licence SIL OFL 1.1.
+ * Marty VTC — variables de marque v2.0 (décembre 2026)
+ * Identité « chauffeur de maître ». Remplace la v1.0 (citron sur noir).
+ * Couleurs identiques à app/maitre.css. CMJN : guide de marque, page Couleurs.
  */
 :root {
-  /* Couleurs de base (verrouillees) */
-  --marty-bg: #070707;
-  --marty-surface: #101010;
-  --marty-surface-raised: #161616;
-  --marty-border: #242424;
-  --marty-accent: #C6FF3D;
-  --marty-on-accent: #0A0A0A;
-  --marty-ink: #F4F1EA;
-  --marty-muted: #8A8A86;
-  --marty-danger: #FF4D4D;
+  /* Couleurs principales */
+  --marty-green: #173a2e;       /* Vert anglais : couleur principale : logo, boutons, liens, barre du bureau */
+  --marty-cream: #f3ede0;       /* Crème : fond du site, texte et logo sur vert */
+  --marty-paper: #fbf8f1;       /* Papier : cartes, formulaires, devis et factures */
+  --marty-ink: #1b1b18;         /* Encre : titres et texte courant, pied de page */
+  --marty-brass: #8c6a32;       /* Laiton : filets, points, traits, contour de focus */
+  --marty-gold: #d9c08e;        /* Or : accent sur vert ou encre uniquement */
+  --marty-red: #a8322a;         /* Rouge cachet : cachet « prix fixe », impayés, erreurs */
 
-  /* Neutres ajoutes */
-  --marty-white: #FFFFFF;            /* fond de document, facture */
-  --marty-black: #000000;            /* monochrome, impression laser */
-  --marty-muted-on-light: #5C5C58;   /* texte discret sur #F4F1EA / #FFFFFF (5,95:1 / 6,72:1) */
+  /* Couleurs de service */
+  --marty-brass-ink: #6a4f1f;   /* Laiton foncé : petits intitulés sur crème ou papier */
+  --marty-ink-2: #4a4740;       /* Encre 2 : texte secondaire */
+  --marty-ink-3: #6f6a5f;       /* Encre 3 : légendes, mentions */
+  --marty-cream-2: #e9e1d0;     /* Crème 2 : aplats discrets, survol */
+  --marty-rule: #d3c9b4;        /* Filet : bordures et séparations */
+
+  /* Rôles */
+  --marty-bg: var(--marty-cream);
+  --marty-surface: var(--marty-paper);
+  --marty-text: var(--marty-ink);
+  --marty-action: var(--marty-green);
+  --marty-on-action: var(--marty-cream);
+  --marty-focus: var(--marty-brass);
+  --marty-danger: var(--marty-red);
+
+  /* Typographie : une seule famille, licence SIL OFL 1.1 */
+  --marty-font: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --marty-weight-regular: 400;
+  --marty-weight-medium: 500;
+  --marty-weight-semibold: 600;
+
+  /* Tailles relevées dans app/maitre.css et app/admin/bureau.css */
+  --marty-text-hero: clamp(48px, 7vw, 92px);  /* 500, interligne 0.98, interlettrage -0.03em */
+  --marty-text-h2: 44px;                      /* 500, 1.05, -0.02em ; 34px sur mobile */
+  --marty-text-h3: 30px;                      /* 500, 1.15, -0.015em */
+  --marty-text-card: 26px;                    /* 600 italique */
+  --marty-text-lead: 19px;                    /* 400, 1.6 */
+  --marty-text-button: 16px;                  /* 500 */
+  --marty-text-eyebrow: 15px;                 /* 500, petites capitales, 0.08em */
 
   /* Rayons */
-  --marty-r-xs: 8px;
-  --marty-r-sm: 12px;
-  --marty-r-md: 16px;
-  --marty-r-lg: 22px;
-  --marty-r-xl: 28px;
-  --marty-r-2xl: 34px;
-  --marty-r-full: 999px;
-
-  /* Espacements */
-  --marty-space-1: 4px;
-  --marty-space-2: 8px;
-  --marty-space-3: 12px;
-  --marty-space-4: 16px;
-  --marty-space-5: 20px;
-  --marty-space-6: 24px;
-  --marty-space-8: 32px;
-  --marty-space-10: 40px;
-  --marty-space-12: 48px;
-
-  /* Familles */
-  --marty-font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --marty-font-body: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-
-  /* Echelle typographique (taille / interlignage / interlettrage / graisse) */
-  --marty-text-display: clamp(30px, 8.4vw, 38px);   /* 1.02 / -0.035em / 700 display */
-  --marty-text-h1: clamp(24px, 6.4vw, 30px);        /* 1.08 / -0.03em  / 700 display */
-  --marty-text-h2: 20px;                            /* 1.18 / -0.02em  / 600 display */
-  --marty-text-h3: 17px;                            /* 1.3  / -0.012em / 600 display */
-  --marty-text-body: 15px;                          /* 1.5  / 0        / 400 body */
-  --marty-text-sm: 13px;                            /* 1.45 */
-  --marty-text-xs: 11.5px;
-  --marty-text-eyebrow: 10.5px;                     /* 1.2 / +0.14em / 700 body, capitales */
+  --marty-r-control: 2px;
+  --marty-r-field: 3px;
+  --marty-r-card: 4px;
 }

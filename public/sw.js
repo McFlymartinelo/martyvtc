@@ -3,7 +3,7 @@
    Assets Next : cache d'abord (les noms sont versionnés par build). */
 
 // À incrémenter à chaque mise en production qui change les assets précachés.
-const VERSION = "marty-v2";
+const VERSION = "marty-v3";
 const OFFLINE_URL = "/offline";
 const PRECACHE = [OFFLINE_URL, "/manifest.webmanifest", "/icons/icon.svg", "/icons/icon-192.png", "/icons/icon-512.png"];
 

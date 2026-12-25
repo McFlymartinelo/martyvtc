@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { brand } from "@/config/brand";
+import { MartyLogo } from "@/components/brand/MartySymbol";
 
 const tel = brand.contact.telephone;
 
@@ -29,10 +30,7 @@ export function EnTete() {
         ))}
       </nav>
       <Link href="/" className="wm" aria-label={`${brand.name}, accueil`}>
-        <span className="crest" aria-hidden>
-          M
-        </span>
-        <b>{brand.name}</b>
+        <MartyLogo className="logo" />
       </Link>
       <div className="right">
         <a className="tel lin" href={`tel:${tel.replace(/\s/g, "")}`}>

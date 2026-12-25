@@ -42,7 +42,7 @@ export default function ReservationPage() {
               ))}
             </ul>
           </div>
-          <WhatsAppButton message={`Bonjour ${brand.name}, je voudrais un trajet.`} label="Réserver par WhatsApp" />
+          <WhatsAppButton message={`Bonjour ${brand.prenom}, je voudrais un trajet.`} label="Réserver par WhatsApp" />
         </div>
 
         <div className="mt-8">

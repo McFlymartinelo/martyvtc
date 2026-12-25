@@ -77,7 +77,7 @@ export default function ContactPage() {
           </div>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <WhatsAppButton message={`Bonjour ${brand.name}, je vous contacte depuis le site.`} label="Écrire sur WhatsApp" />
+            <WhatsAppButton message={`Bonjour ${brand.prenom}, je vous contacte depuis le site.`} label="Écrire sur WhatsApp" />
           </div>
 
           <p className="mt-6 flex items-start gap-2 text-xs leading-relaxed muted">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { brand } from "@/config/brand";
+import { MartyLogo } from "@/components/brand/MartySymbol";
 
 const ARGUMENTS = ["Réservation en deux minutes", "Paiement sécurisé par Stripe", "Un seul chauffeur, pas de plateforme"];
 
@@ -8,10 +9,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <div className="maitre auth">
       <aside className="auth-cote">
         <Link href="/" className="wm" aria-label={`${brand.name}, accueil`}>
-          <span className="crest" aria-hidden>
-            M
-          </span>
-          <b>{brand.name}</b>
+          <MartyLogo className="logo" />
         </Link>
         <div>
           <p className="auth-zone">{brand.contact.zone}</p>
@@ -35,10 +33,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <div className="auth-main">
         <header className="auth-haut">
           <Link href="/" className="wm" aria-label={`${brand.name}, accueil`}>
-            <span className="crest" aria-hidden>
-              M
-            </span>
-            <b>{brand.name}</b>
+            <MartyLogo className="logo" />
           </Link>
           <Link href="/">‹ Retour au site</Link>
         </header>

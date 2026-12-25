@@ -122,9 +122,9 @@ Le modèle est : `montantEstime` = prix total du trajet, l'acompte (`brand.acomp
 
 Le kit Aura est copié dans `src/aura/` (CSS + composants React + PWA). Il ne s'agit pas d'un package npm : vous pouvez modifier les tokens et les composants.
 
-- Direction : **Precision / instrument**, thème sombre, accent lime.
-- Tokens : `app/globals.css` (pont entre `--aura-*` et l'ancien thème).
-- Polices : Space Grotesk (display) + DM Sans (corps).
+- Direction : **« chauffeur de maître »**, thème clair, vert anglais sur crème. Règles et fichiers : `brand-kit/`.
+- Tokens : `app/globals.css` (pont `--aura-*`), `app/maitre.css` (site) et `app/admin/bureau.css` (admin).
+- Police : Source Serif 4 partout.
 - Composants utilisés : `Card`, `Button`, `Input`, `Select`, `Textarea`, `Sheet`, `BottomTabs`, `Badge`, `EmptyState`, `Skeleton`, `PwaInstallCard`, `Stat`.
 - Le shell mobile utilise une tab bar basse ; les écrans admin ont leur propre navigation.
 
