@@ -54,11 +54,18 @@ export async function POST(request: Request) {
       });
     }
 
-    const reservation = await prisma.reservation.update({
-      where: { id: reservationId },
+    // un paiement tardif ne rouvre pas une course annulée ou terminée
+    await prisma.reservation.updateMany({
+      where: { id: reservationId, statut: "EN_ATTENTE" },
       data: { statut: "CONFIRMEE" },
+    });
+    const reservation = await prisma.reservation.findUniqueOrThrow({
+      where: { id: reservationId },
       include: { user: true, paiements: true },
     });
+    if (reservation.statut === "ANNULEE") {
+      console.warn(`[stripe] paiement reçu pour la course annulée n° ${reservation.numero} : à rembourser`);
+    }
 
     if (reservation.user.email) await envoyerRecuPaiement({
       to: reservation.user.email,

@@ -9,6 +9,7 @@ import { facturation } from "@/config/facturation";
 import { tarifs } from "@/config/tarifs";
 import { ymdInZone } from "@/lib/dates";
 import { envoyerFactureClient } from "@/lib/email";
+import { encaisserSoldes } from "@/lib/encaissement";
 import { chargerUneFacture, totalLignesFacture, type LigneFacture } from "@/lib/factures";
 import { prisma } from "@/lib/prisma";
 import { siteUrl } from "@/lib/utils";
@@ -162,11 +163,7 @@ export async function encaisserFacture(id: string, mode: "carte" | "especes" | "
   const f = await chargerUneFacture(id);
   if (!f) return { ok: false, error: "Facture introuvable." };
   if (f.type === "AVOIR" || f.avoir) return { ok: false, error: "Cette facture est annulée par un avoir." };
-  const soldes = f.courses.map((c) => ({ id: c.id, reste: Math.max(0, c.montant - c.paye) })).filter((c) => c.reste > 0);
-  if (!soldes.length) return { ok: false, error: "Cette facture est déjà réglée." };
-  await prisma.paiement.createMany({
-    data: soldes.map((c) => ({ reservationId: c.id, montant: c.reste, statut: "PAYE" as const, mode })),
-  });
+  if (!(await encaisserSoldes({ factureId: id }, mode))) return { ok: false, error: "Cette facture est déjà réglée." };
   rafraichir();
   return { ok: true, id };
 }

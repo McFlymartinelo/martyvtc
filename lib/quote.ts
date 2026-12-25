@@ -40,6 +40,8 @@ function heureDe(date: Date | string) {
 export function estNuit(date?: Date | string | null, t: Tarifs = TARIFS_DEFAUT) {
   if (!date) return false;
   const hour = heureDe(date);
+  // 0 h – 6 h : la plage tient dans la journée ; 22 h – 6 h : elle passe minuit
+  if (t.nuitDebutHeure <= t.nuitFinHeure) return hour >= t.nuitDebutHeure && hour < t.nuitFinHeure;
   return hour >= t.nuitDebutHeure || hour < t.nuitFinHeure;
 }
 
