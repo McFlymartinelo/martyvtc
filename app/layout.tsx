@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { brand } from "@/config/brand";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { PwaBridge } from "@/components/providers/PwaBridge";
+import { icone } from "@/lib/icones";
 import { siteUrl } from "@/lib/utils";
 import { policeBureau } from "./fonts/bureau";
 import "@/src/aura/aura.css";
@@ -31,11 +32,11 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
-      { url: "/icons/icon.svg", type: "image/svg+xml" },
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: icone("icon.svg"), type: "image/svg+xml" },
+      { url: icone("icon-192.png"), sizes: "192x192", type: "image/png" },
+      { url: icone("icon-512.png"), sizes: "512x512", type: "image/png" },
     ],
-    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+    apple: [{ url: icone("apple-touch-icon.png"), sizes: "180x180" }],
   },
   openGraph: {
     type: "website",

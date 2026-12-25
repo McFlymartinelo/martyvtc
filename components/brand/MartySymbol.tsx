@@ -1,6 +1,6 @@
 /**
  * Logo Marty « M-route » : un M tracé comme une route, ligne médiane évidée, incliné vers l'avant.
- * Sources : brand-kit/01-logos/marty-symbol.svg et marty-logo-horizontal.svg.
+ * Sources : brand-kit/01-logos/marty-symbol.svg et marty-vtc-logo-horizontal.svg.
  * Prend la couleur du texte (currentColor).
  */
 const SYMBOLE =

@@ -22,7 +22,7 @@ import { enregistrerDepense, supprimerDepense } from "@/app/admin/depenses/actio
 const nomMois = (m: string, long = false) =>
   new Intl.DateTimeFormat("fr-FR", { month: long ? "long" : "short", timeZone: "UTC" }).format(new Date(`${m}-15T12:00:00Z`));
 
-export function DepensesView({ depenses, resultat, aVehicule }: { depenses: DepenseDTO[]; resultat: MoisResultat[]; aVehicule: boolean }) {
+export function DepensesView({ depenses, resultat, aVehicule, electrique }: { depenses: DepenseDTO[]; resultat: MoisResultat[]; aVehicule: boolean; electrique: boolean }) {
   const [edition, setEdition] = useState<DepenseDTO | "nouvelle" | null>(null);
   const [cat, setCat] = useState("");
   const [mois, setMois] = useState("");
@@ -224,7 +224,7 @@ export function DepensesView({ depenses, resultat, aVehicule }: { depenses: Depe
                         {d.libelle}
                         {d.fournisseur || d.litres ? (
                           <small>
-                            {[d.fournisseur, d.litres ? `${String(d.litres).replace(".", ",")} L` : null, d.kilometrage ? `${d.kilometrage.toLocaleString("fr-FR")} km` : null]
+                            {[d.fournisseur, d.litres ? `${String(d.litres).replace(".", ",")} ${electrique ? "kWh" : "L"}` : null, d.kilometrage ? `${d.kilometrage.toLocaleString("fr-FR")} km` : null]
                               .filter(Boolean)
                               .join(" · ")}
                           </small>
@@ -248,12 +248,12 @@ export function DepensesView({ depenses, resultat, aVehicule }: { depenses: Depe
         </div>
       </div>
 
-      {edition ? <DepenseDrawer key={edition === "nouvelle" ? "n" : edition.id} d={edition === "nouvelle" ? null : edition} aVehicule={aVehicule} onClose={() => setEdition(null)} /> : null}
+      {edition ? <DepenseDrawer key={edition === "nouvelle" ? "n" : edition.id} d={edition === "nouvelle" ? null : edition} aVehicule={aVehicule} electrique={electrique} onClose={() => setEdition(null)} /> : null}
     </>
   );
 }
 
-function DepenseDrawer({ d, aVehicule, onClose }: { d: DepenseDTO | null; aVehicule: boolean; onClose: () => void }) {
+function DepenseDrawer({ d, aVehicule, electrique, onClose }: { d: DepenseDTO | null; aVehicule: boolean; electrique: boolean; onClose: () => void }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string>();
@@ -346,7 +346,7 @@ function DepenseDrawer({ d, aVehicule, onClose }: { d: DepenseDTO | null; aVehic
           </div>
           <div className="b-f">
             <label htmlFor="dep-lib">Libellé</label>
-            <input id="dep-lib" value={f.libelle} onChange={set("libelle")} placeholder="Ex. Plein gazole, loyer LLD de janvier" required />
+            <input id="dep-lib" value={f.libelle} onChange={set("libelle")} placeholder={electrique ? "Ex. Recharge borne, loyer LLD de janvier" : "Ex. Plein gazole, loyer LLD de janvier"} required />
           </div>
           <div className="b-f">
             <label htmlFor="dep-four">Fournisseur (facultatif)</label>
@@ -390,11 +390,11 @@ function DepenseDrawer({ d, aVehicule, onClose }: { d: DepenseDTO | null; aVehic
                 <input id="dep-km" inputMode="numeric" value={f.kilometrage} onChange={set("kilometrage")} placeholder="Ex. 61 240" />
               </div>
               <div className="b-f">
-                <label htmlFor="dep-l">Litres</label>
+                <label htmlFor="dep-l">{electrique ? "kWh rechargés" : "Litres"}</label>
                 <input id="dep-l" inputMode="decimal" value={f.litres} onChange={set("litres")} placeholder="Ex. 52,4" />
               </div>
               <span className="hint" style={{ gridColumn: "1 / -1", fontSize: 12.5, color: "var(--b-ink-3)", fontStyle: "italic" }}>
-                {aVehicule ? "Le compteur met à jour le kilométrage du véhicule ; les litres donnent la consommation." : "Ajoutez le véhicule pour suivre le kilométrage."}
+                {aVehicule ? `Le compteur met à jour le kilométrage du véhicule ; ${electrique ? "les kWh" : "les litres"} donnent la consommation.` : "Ajoutez le véhicule pour suivre le kilométrage."}
               </span>
             </div>
           ) : null}

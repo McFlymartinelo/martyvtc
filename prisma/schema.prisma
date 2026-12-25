@@ -256,7 +256,7 @@ model Depense {
   montantCents   Int // TTC
   tvaPourcent    Float         @default(20)
   modePaiement   String        @default("carte")
-  // plein de carburant : relevé du compteur et litres (consommation)
+  // plein ou recharge : relevé du compteur et litres, ou kWh en électrique (consommation)
   kilometrage    Int?
   litres         Float?
   vehiculeId     String?

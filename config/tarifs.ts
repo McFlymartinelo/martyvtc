@@ -32,14 +32,14 @@ export const tarifs = {
   // Clé = zones triées alphabétiquement, montant en centimes.
   grille: {
     "banlieue-banlieue": 3800,
-    "banlieue-beauvais": 13000,
+    "banlieue-beauvais": 17000,
     "banlieue-cdg": 7500,
     "banlieue-orly": 6500,
     "banlieue-paris": 4200,
     "beauvais-beauvais": 4000,
-    "beauvais-cdg": 14000,
-    "beauvais-orly": 13000,
-    "beauvais-paris": 12000,
+    "beauvais-cdg": 15000,
+    "beauvais-orly": 19000,
+    "beauvais-paris": 16000,
     "cdg-cdg": 4000,
     "cdg-orly": 8500,
     "cdg-paris": 6500,

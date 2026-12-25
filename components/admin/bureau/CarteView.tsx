@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { PageHead } from "@/components/admin/bureau/Sidebar";
 import { CLE_PRESET_DEVIS, type DevisPreset } from "@/components/admin/bureau/DevisEditor";
 import { CourseDrawer, type DrawerState } from "@/components/admin/bureau/CourseDrawer";
-import { duree, eur, eur2, versChampDate } from "@/components/admin/bureau/format";
-import { useTarifs } from "@/components/providers/TarifsProvider";
+import { parseDateHeureParis } from "@/lib/dates";
+import { duree, eur, eur2, heure as heureCourte, versChampDate } from "@/components/admin/bureau/format";
+import { useElectrique, useTarifs } from "@/components/providers/TarifsProvider";
 import type { ClientMini } from "@/lib/admin-courses-shared";
 import {
   LIEUX_FREQUENTS,
@@ -18,6 +19,7 @@ import {
   type Itineraire,
   type Lieu,
 } from "@/lib/itineraire";
+import { energieCourse, estHiver, planifier } from "@/lib/vehicule-electrique";
 import { labelZone, tarifierItineraire, type TypeCourse } from "@/lib/quote";
 
 /* ---------- Leaflet, chargé à la demande depuis unpkg (pas de dépendance npm) ---------- */
@@ -85,6 +87,7 @@ export function CarteView({
   initial: { de?: string; a?: string; le?: string };
 }) {
   const tarifs = useTarifs();
+  const electrique = useElectrique();
   const router = useRouter();
   const mapEl = useRef<HTMLDivElement>(null);
   const mapRef = useRef<{ L: Leaflet; map: LMap; marks: Partial<Record<Pt, LMarker>>; line?: LPolyline } | null>(null);
@@ -246,8 +249,17 @@ export function CarteView({
   const pointe = (h >= 7 && h < 10) || (h >= 17 && h < 20);
   const minutes = route ? route.minutes * (pointe ? 1.2 : 1) : 0;
   const kmFactures = (route?.km ?? 0) * (allerRetour ? 2 : 1);
-  // carburant : 6,2 L/100 km à 1,78 €/L (berline hybride), à affiner dans Réglages
-  const carburant = Math.round(kmFactures * 0.062 * 178);
+  // énergie et recharge du van électrique (Réglages), retour à vide compris
+  const trajet = {
+    typeCourse: type,
+    kilometres: type === "disposition" ? null : kmFactures,
+    dureeMinutes: type === "disposition" ? heures * 60 : Math.round(minutes * (allerRetour ? 2 : 1) + attente * 60),
+    commentaire: allerRetour ? "Aller-retour" : null,
+  };
+  const dateCourse = parseDateHeureParis(dateHeure);
+  const dateOk = !Number.isNaN(dateCourse.getTime());
+  const energie = dateOk && prix ? energieCourse(trajet, dateCourse, electrique) : null;
+  const etape = dateOk && prix ? planifier([{ ...trajet, id: "carte", dateHeure: dateCourse }], electrique)[0] : null;
 
   const court = (l: Lieu | null) => l?.label.split(",")[0] ?? "";
   const jour = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(new Date(dateHeure));
@@ -282,7 +294,7 @@ export function CarteView({
         arrivee: type === "disposition" ? B?.label ?? "Mise à disposition" : B?.label ?? "",
         montantEuros: String(prix.totalCents / 100),
         kilometres: route ? String(Math.round(kmFactures)) : "",
-        dureeMinutes: type === "disposition" ? String(heures * 60) : route ? String(Math.round(minutes)) : "",
+        dureeMinutes: type === "disposition" || route ? String(trajet.dureeMinutes) : "",
         heuresDisposition: String(heures),
         nombrePassagers: String(pax),
         siegeEnfant: siege,
@@ -305,7 +317,7 @@ export function CarteView({
       depart: A?.label ?? "",
       arrivee: B?.label ?? "",
       kilometres: route ? Math.round(kmFactures) : undefined,
-      dureeMinutes: type === "disposition" ? heures * 60 : route ? Math.round(minutes) : undefined,
+      dureeMinutes: type === "disposition" || route ? trajet.dureeMinutes : undefined,
       nombrePassagers: pax,
       heuresDisposition: heures,
       siegeEnfant: siege,
@@ -465,9 +477,38 @@ export function CarteView({
                   </div>
                   <p style={{ fontSize: 13, color: "var(--b-ink-3)", marginTop: 10, lineHeight: 1.5 }}>
                     Zones : {za ? labelZone(za) : "hors grille"} → {zb ? labelZone(zb) : B ? "hors grille" : "—"}.
-                    {route ? ` Carburant estimé ${eur2(carburant)}, marge avant charges ≈ ${eur(prix.htCents - carburant)}.` : ""}
                     {route?.approx ? " Distance estimée à vol d’oiseau (service d’itinéraire indisponible)." : ""}
                   </p>
+
+                  {energie && etape ? (
+                    <div style={{ marginTop: 8 }}>
+                      <div className="b-sect">Le van électrique{estHiver(dateCourse) ? " (hiver)" : ""}</div>
+                      <div className="b-row" style={{ fontSize: 14 }}>
+                        <span>Énergie, {Math.round(energie.km + energie.kmVide)} km dont {Math.round(energie.kmVide)} à vide</span>
+                        <b className="num">{Math.round(energie.kwh)} kWh · {eur2(energie.coutHtCents)} HT</b>
+                      </div>
+                      <div className="b-row" style={{ fontSize: 14 }}>
+                        <span>Marge avant autres charges</span>
+                        <b className="num">≈ {eur2(prix.htCents - energie.coutHtCents)} HT</b>
+                      </div>
+                      <div className="b-row" style={{ fontSize: 14 }}>
+                        <span>Batterie au retour (parti plein)</span>
+                        <b className="num">{etape.batterieApres} %</b>
+                      </div>
+                      {etape.enRouteMinutes || etape.rechargeMinutes ? (
+                        <div className="b-row" style={{ fontSize: 14 }}>
+                          <span>Recharge à prévoir</span>
+                          <b className="num">
+                            {[etape.enRouteMinutes ? `${duree(etape.enRouteMinutes)} en route` : null, etape.rechargeMinutes ? `${duree(etape.rechargeMinutes)} après` : null].filter(Boolean).join(" · ")}
+                          </b>
+                        </div>
+                      ) : null}
+                      <div className="b-row" style={{ fontSize: 14 }}>
+                        <span>Van de nouveau prêt</span>
+                        <b className="num">{heureCourte(new Date(etape.finOccupation))}</b>
+                      </div>
+                    </div>
+                  ) : null}
 
                   <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
                     <button type="button" className="b-btn" style={{ flex: 1, justifyContent: "center" }} onClick={creerCourse}>

@@ -2,7 +2,7 @@
 
 /** Postes de dépense, avec le taux de TVA proposé par défaut (modifiable à la saisie). */
 export const CATEGORIES = {
-  carburant: { label: "Carburant", tva: 20 },
+  carburant: { label: "Carburant & recharge", tva: 20 },
   peage: { label: "Péages & parkings", tva: 20 },
   vehicule: { label: "Véhicule (loyer, crédit)", tva: 20 },
   entretien: { label: "Entretien & réparations", tva: 20 },
@@ -40,6 +40,7 @@ export type DepenseDTO = {
   tvaPourcent: number;
   modePaiement: string;
   kilometrage: number | null;
+  /** Litres, ou kWh pour un véhicule électrique. */
   litres: number | null;
   vehiculeId: string | null;
   justificatif: { id: string; nom: string; type: string } | null;
@@ -99,7 +100,7 @@ export type VehiculeDTO = {
   dernierReleve: string | null;
   /** km par jour, sur les relevés des quatre derniers mois */
   rythmeKmJour: number | null;
-  /** L/100 km d'après les pleins renseignés */
+  /** L/100 km (kWh/100 km en électrique) d'après les pleins renseignés */
   consommation: number | null;
   releves: { id: string; date: string; km: number }[];
 };

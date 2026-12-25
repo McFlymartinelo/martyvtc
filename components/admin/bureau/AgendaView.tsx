@@ -5,7 +5,9 @@ import Link from "next/link";
 import { PageHead } from "@/components/admin/bureau/Sidebar";
 import { CourseDrawer } from "@/components/admin/bureau/CourseDrawer";
 import { useDrawer } from "@/components/admin/bureau/CoursesView";
-import { eur, heure } from "@/components/admin/bureau/format";
+import { duree, eur, heure } from "@/components/admin/bureau/format";
+import { planifier, type Etape } from "@/lib/vehicule-electrique";
+import { useElectrique } from "@/components/providers/TarifsProvider";
 import { dureeCourse, nomClient, type ClientMini, type CourseDTO } from "@/lib/admin-courses-shared";
 import { JOURS_COURT, MOIS_COURT, MOIS_LONG, libelleJour } from "@/lib/admin-agenda";
 import { heureMinuteParis, ymdInZone } from "@/lib/dates";
@@ -22,11 +24,11 @@ const minutesDe = (hhmm: string) => {
 };
 
 /** Répartit les courses qui se chevauchent sur plusieurs colonnes. */
-function disposer(courses: CourseDTO[]) {
+function disposer(courses: CourseDTO[], plan: Map<string, Etape>) {
   const items = courses
     .map((c) => {
       const debut = minutesDe(heureMinuteParis(new Date(c.dateHeure)));
-      return { c, debut, fin: debut + Math.max(30, dureeCourse(c)), lane: 0, lanes: 1 };
+      return { c, debut, fin: debut + Math.max(30, dureeCourse(c) + (plan.get(c.id)?.enRouteMinutes ?? 0)), lane: 0, lanes: 1 };
     })
     .sort((a, b) => a.debut - b.debut);
   let groupe: typeof items = [];
@@ -68,6 +70,11 @@ export function AgendaView(props: {
     const t = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(t);
   }, []);
+
+  const electrique = useElectrique();
+  const plan = new Map(planifier(courses.filter((c) => c.statut !== "ANNULEE"), electrique).map((e) => [e.id, e]));
+  const parId = new Map(courses.map((c) => [c.id, c]));
+  const enConflit = courses.filter((c) => plan.get(c.id)?.conflit && c.statut !== "TERMINEE" && new Date(c.dateHeure) > (now ?? new Date(0)));
 
   const parJour = new Map<string, CourseDTO[]>();
   for (const c of courses) {
@@ -131,13 +138,35 @@ export function AgendaView(props: {
                 <i className="open-sw" />
                 ouvert à la réservation en ligne
               </span>
+              <span>
+                <i className="recharge-sw" />
+                retour et recharge du van
+              </span>
               <i style={{ color: "var(--b-ink-3)" }}>Cliquez sur un créneau vide pour créer une course.</i>
             </>
           ) : null}
         </div>
 
+        {enConflit.length ? (
+          <ul className="b-conflits" role="status">
+            {enConflit.map((c) => {
+              const conflit = plan.get(c.id)!.conflit!;
+              const avant = parId.get(conflit.avec);
+              return (
+                <li key={c.id}>
+                  <button type="button" onClick={() => setDrawer({ mode: "voir", course: c })}>
+                    {libelleJour(ymdInZone(new Date(c.dateHeure)))}, {heure(c.dateHeure)} · {nomClient(c.client)}
+                  </button>{" "}
+                  : il manque {duree(conflit.minutes)} après {avant ? `la course de ${heure(avant.dateHeure)}` : "la course précédente"} (trajet, retour et recharge).
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+
         {vue === "semaine" ? (
           <Semaine
+            plan={plan}
             jours={jours}
             aujourdhui={aujourdhui}
             parJour={parJour}
@@ -156,6 +185,7 @@ export function AgendaView(props: {
 }
 
 function Semaine({
+  plan,
   jours,
   aujourdhui,
   parJour,
@@ -164,6 +194,7 @@ function Semaine({
   onOpen,
   onCreate,
 }: {
+  plan: Map<string, Etape>;
   jours: string[];
   aujourdhui: string;
   parJour: Map<string, CourseDTO[]>;
@@ -219,7 +250,21 @@ function Semaine({
                   title={`Ouvert à la réservation ${cr.debut}–${cr.fin}`}
                 />
               ))}
-            {disposer(parJour.get(j) ?? []).map(({ c, debut, fin, lane, lanes }) => {
+            {(parJour.get(j) ?? []).map((c) => {
+              const e = plan.get(c.id);
+              if (!e || e.finOccupation <= e.finCourse) return null;
+              const debut = minutesDe(heureMinuteParis(new Date(c.dateHeure)));
+              const de = debut + (e.finCourse - e.debut) / 60000;
+              const a = Math.min(H1 * 60, debut + (e.finOccupation - e.debut) / 60000);
+              if (a <= Math.max(de, H0 * 60)) return null;
+              const texte = e.rechargeMinutes ? `Retour, puis recharge ${duree(e.rechargeMinutes)} · ${e.batterieApres} → ${e.batteriePrete} %` : `Retour · ${e.batterieApres} %`;
+              return (
+                <div key={`suite-${c.id}`} className={`b-suite ${e.rechargeMinutes ? "recharge" : ""}`} style={{ top: top(de), height: top(a) - top(de) }} title={texte}>
+                  {texte}
+                </div>
+              );
+            })}
+            {disposer(parJour.get(j) ?? [], plan).map(({ c, debut, fin, lane, lanes }) => {
               const h = Math.max(34, Math.min(fin, H1 * 60) - Math.max(debut, H0 * 60)) / 60 * PX - 2;
               return (
                 <button

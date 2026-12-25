@@ -6,6 +6,8 @@ import { referenceDevis } from "@/lib/devis-shared";
 import { ALERTE_REVISION_KM, chargerDocuments, chargerVehicule, etatDocument, prochaineRevision } from "@/lib/depenses";
 import { chargerFactures } from "@/lib/factures";
 import { prisma } from "@/lib/prisma";
+import { chargerReglages } from "@/lib/reglages";
+import { planifier } from "@/lib/vehicule-electrique";
 
 export type ATraiter = {
   ton: "rouge" | "laiton";
@@ -120,6 +122,18 @@ export async function getBureauDashboard() {
       if (c.typeCourse === "aeroport" && !c.numeroVol)
         aTraiter.push({ ton: "laiton", texte: `Numéro de vol manquant : ${qui}`, detail: libelleCourt(c.dateHeure), courseId: c.id });
     }
+  }
+  // enchaînements trop serrés pour le van électrique
+  const { electrique } = await chargerReglages();
+  for (const e of planifier(actives.filter((c) => jour(c) >= ajouterJours(aujourdhui, -1)), electrique)) {
+    const c = e.conflit && e.debut > now.getTime() ? actives.find((x) => x.id === e.id) : undefined;
+    if (!c || !e.conflit) continue;
+    aTraiter.push({
+      ton: "rouge",
+      texte: `Courses trop rapprochées : ${nomClient(c.client)}`,
+      detail: `${libelleCourt(c.dateHeure)}, il manque ${e.conflit.minutes} min (retour et recharge compris)`,
+      courseId: c.id,
+    });
   }
   for (const c of impayees) {
     aTraiter.push({

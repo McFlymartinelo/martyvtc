@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import type { Electrique } from "@/lib/vehicule-electrique";
 import { CLES_GRILLE, REGLAGES_DEFAUT, type Entreprise, type Facturation, type Reglages, type Tarifs } from "@/lib/reglages-shared";
 
 export * from "@/lib/reglages-shared";
@@ -36,6 +37,29 @@ export const entrepriseSchema = z.object(
 
 export const facturationSchema = z.object({ delaiParticulierJours: z.number().int().min(0).max(60), delaiProJours: z.number().int().min(0).max(60) }).partial();
 
+const prixKwh = z.number().min(0).max(300);
+export const electriqueSchema = z.object({
+  batterieKwh: z.number().min(20).max(250),
+  consoKwh100: z.number().min(10).max(80),
+  surconsoHiverPourcent: pourcent,
+  puissanceKw: z.number().min(3).max(400),
+  rechargeFixeMinutes: z.number().int().min(0).max(60),
+  seuilRechargePourcent: pourcent,
+  cibleRechargePourcent: z.number().int().min(50).max(100),
+  reservePourcent: z.number().int().min(0).max(40),
+  prixDomicileCents: prixKwh,
+  prixBorneCents: prixKwh,
+  partBornePourcent: pourcent,
+  retourCourtPourcent: pourcent,
+  retourLongPourcent: pourcent,
+}).partial();
+
+
+function fusionnerElectrique(brut: unknown): Electrique {
+  const p = electriqueSchema.safeParse(brut);
+  return { ...REGLAGES_DEFAUT.electrique, ...(p.success ? p.data : {}) };
+}
+
 function fusionnerTarifs(brut: unknown): Tarifs {
   const p = tarifsSchema.safeParse(brut);
   const v = p.success ? p.data : {};
@@ -62,9 +86,9 @@ const lire = unstable_cache(
   async (): Promise<Reglages> => {
     const rows = await prisma.reglage.findMany();
     const val = (cle: string) => rows.find((r) => r.cle === cle)?.valeur;
-    return { tarifs: fusionnerTarifs(val("tarifs")), entreprise: fusionnerEntreprise(val("entreprise")), facturation: fusionnerFacturation(val("facturation")) };
+    return { tarifs: fusionnerTarifs(val("tarifs")), entreprise: fusionnerEntreprise(val("entreprise")), facturation: fusionnerFacturation(val("facturation")), electrique: fusionnerElectrique(val("electrique")) };
   },
-  ["reglages-v1"],
+  ["reglages-v2"],
   { tags: [TAG_REGLAGES] },
 );
 
