@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { brand } from "@/config/brand";
 import { legal } from "@/config/legal";
+import { chargerReglages } from "@/lib/reglages";
 import { LegalShell } from "@/components/legal/LegalShell";
 import { LegalField } from "@/components/ui/LegalField";
 
 export const metadata: Metadata = { title: "Mentions légales" };
 
-export default function MentionsLegalesPage() {
+export default async function MentionsLegalesPage() {
+  const { entreprise: e } = await chargerReglages();
   return (
     <LegalShell
       eyebrow="Informations légales"
@@ -15,17 +17,17 @@ export default function MentionsLegalesPage() {
     >
       <h2>Éditeur du site</h2>
       <p>
-        <LegalField value={legal.exploitant.nom} /> — <LegalField value={legal.exploitant.formeJuridique} />
+        <LegalField value={e.nom} /> — <LegalField value={e.formeJuridique} />
         <br />
-        SIRET : <LegalField value={legal.exploitant.siret} />
+        SIRET : <LegalField value={e.siret} />
         <br />
-        RCS : <LegalField value={legal.exploitant.rcs} />
+        RCS : <LegalField value={e.rcs} />
         <br />
-        TVA intracommunautaire : <LegalField value={legal.exploitant.tvaIntracommunautaire} />
+        TVA intracommunautaire : <LegalField value={e.tvaIntracommunautaire} />
         <br />
-        Adresse : <LegalField value={legal.exploitant.adresse} />
+        Adresse : <LegalField value={e.adresse} />
         <br />
-        Directeur de la publication : <LegalField value={legal.exploitant.directeurPublication} />
+        Directeur de la publication : <LegalField value={e.directeurPublication} />
         <br />
         Contact : {brand.contact.email} · {brand.contact.telephone}
       </p>
@@ -35,11 +37,11 @@ export default function MentionsLegalesPage() {
         {brand.legalName} exerce une activité de transport de personnes avec chauffeur (VTC), soumise à inscription
         au registre des exploitants VTC.
         <br />
-        N° de carte professionnelle VTC : <LegalField value={legal.activite.carteVtc} />
+        N° de carte professionnelle VTC : <LegalField value={e.carteVtc} />
         <br />
-        N° d&apos;immatriculation au registre VTC : <LegalField value={legal.activite.registreVtc} />
+        N° d&apos;immatriculation au registre VTC : <LegalField value={e.registreVtc} />
         <br />
-        Assurance responsabilité civile professionnelle : <LegalField value={legal.activite.assurance} />
+        Assurance responsabilité civile professionnelle : <LegalField value={e.assurance} />
       </p>
 
       <h2>Hébergement</h2>
@@ -54,15 +56,15 @@ export default function MentionsLegalesPage() {
       <h2>Propriété intellectuelle</h2>
       <p>
         L&apos;ensemble des contenus présents sur ce site (textes, logo, mise en page) est la propriété de{" "}
-        {legal.exploitant.nom.startsWith("[À COMPLÉTER") ? brand.legalName : legal.exploitant.nom}, sauf mention
+        {e.nom.startsWith("[À COMPLÉTER") ? brand.legalName : e.nom}, sauf mention
         contraire. Toute reproduction sans autorisation préalable est interdite.
       </p>
 
       <h2>Médiation de la consommation</h2>
       <p>
         Conformément à l&apos;article L. 616-1 du Code de la consommation, en cas de litige, le client peut recourir
-        gratuitement au service de médiation : <LegalField value={legal.mediateur.nom} /> —{" "}
-        <LegalField value={legal.mediateur.url} />.
+        gratuitement au service de médiation : <LegalField value={e.mediateurNom} /> —{" "}
+        <LegalField value={e.mediateurUrl} />.
       </p>
     </LegalShell>
   );

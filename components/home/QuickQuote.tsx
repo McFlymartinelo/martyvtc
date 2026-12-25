@@ -5,6 +5,7 @@ import { ArrowRight, Clock, Plane, Sparkles } from "lucide-react";
 import { Card, Chip, Select } from "@/src/aura/react";
 import { aeroports, zones, type AeroportId, type ZoneId } from "@/config/tarifs";
 import { estimerDevis, type TypeCourse } from "@/lib/quote";
+import { useTarifs } from "@/components/providers/TarifsProvider";
 import { formatEuros } from "@/lib/utils";
 
 const TYPES: Array<{ id: TypeCourse; label: string }> = [
@@ -16,6 +17,7 @@ const TYPES: Array<{ id: TypeCourse; label: string }> = [
 const ZONE_LABELS: Record<string, string> = Object.fromEntries(zones.map((zone) => [zone.id, zone.label]));
 
 export function QuickQuote() {
+  const tarifs = useTarifs();
   const [typeCourse, setTypeCourse] = useState<TypeCourse>("aeroport");
   const [direction, setDirection] = useState<"depuis" | "vers">("depuis");
   const [aeroport, setAeroport] = useState<AeroportId>("cdg");
@@ -44,8 +46,8 @@ export function QuickQuote() {
         dateHeure: null,
         heuresDisposition: heures,
         siegeEnfant: false,
-      }),
-    [heures, typeCourse, zonesEffectives],
+      }, tarifs),
+    [heures, tarifs, typeCourse, zonesEffectives],
   );
 
   const href = useMemo(() => {

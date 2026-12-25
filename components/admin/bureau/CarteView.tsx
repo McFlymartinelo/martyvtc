@@ -6,7 +6,7 @@ import { PageHead } from "@/components/admin/bureau/Sidebar";
 import { CLE_PRESET_DEVIS, type DevisPreset } from "@/components/admin/bureau/DevisEditor";
 import { CourseDrawer, type DrawerState } from "@/components/admin/bureau/CourseDrawer";
 import { duree, eur, eur2, versChampDate } from "@/components/admin/bureau/format";
-import { tarifs } from "@/config/tarifs";
+import { useTarifs } from "@/components/providers/TarifsProvider";
 import type { ClientMini } from "@/lib/admin-courses-shared";
 import {
   LIEUX_FREQUENTS,
@@ -84,6 +84,7 @@ export function CarteView({
   clients: ClientMini[];
   initial: { de?: string; a?: string; le?: string };
 }) {
+  const tarifs = useTarifs();
   const router = useRouter();
   const mapEl = useRef<HTMLDivElement>(null);
   const mapRef = useRef<{ L: Leaflet; map: LMap; marks: Partial<Record<Pt, LMarker>>; line?: LPolyline } | null>(null);
@@ -238,7 +239,7 @@ export function CarteView({
           attenteHeures: attente,
           allerRetour,
           siegeEnfant: siege,
-        })
+        }, tarifs)
       : null;
 
   const h = Number(dateHeure.slice(11, 13));

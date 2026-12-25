@@ -319,3 +319,11 @@ model Justificatif {
   document  DocumentPro?
   createdAt DateTime     @default(now())
 }
+
+/// Réglages modifiables depuis l'admin (tarifs, entreprise, facturation).
+/// Une ligne par section ; les valeurs absentes reprennent celles de config/.
+model Reglage {
+  cle       String   @id
+  valeur    Json
+  updatedAt DateTime @updatedAt
+}

@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { PageHead } from "@/components/admin/bureau/Sidebar";
 import { DevisChip } from "@/components/admin/bureau/DevisListView";
 import { eur, eur2, jourCourt, jourLong, versChampDate } from "@/components/admin/bureau/format";
-import { tarifs, zones } from "@/config/tarifs";
+import { zones } from "@/config/tarifs";
+import { useTarifs } from "@/components/providers/TarifsProvider";
 import { TYPES, nomClient, type ClientMini } from "@/lib/admin-courses-shared";
 import { convertible, htDe, statutAffiche, totalLignes, type DevisDTO, type LigneDevis } from "@/lib/devis-shared";
 import { estimerDevis, type TypeCourse } from "@/lib/quote";
@@ -112,6 +113,7 @@ function whatsapp(tel: string | null, texte: string) {
 }
 
 export function DevisEditor({ devis, clients }: { devis: DevisDTO | null; clients: ClientMini[] }) {
+  const tarifs = useTarifs();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string>();
@@ -166,7 +168,7 @@ export function DevisEditor({ devis, clients }: { devis: DevisDTO | null; client
           dateHeure: f.dateHeure || null,
           heuresDisposition: Number(f.heuresDisposition) || 3,
           siegeEnfant: f.siegeEnfant,
-        })
+        }, tarifs)
       : null;
 
   const input = (): DevisInput => ({

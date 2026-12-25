@@ -45,7 +45,7 @@ export function Sidebar({
       items: [
         { href: "/admin/depenses", label: "Dépenses" },
         { href: "/admin/vehicule", label: "Véhicule", badge: documentsAEcheance },
-        { href: "#", label: "Réglages", soon: true },
+        { href: "/admin/reglages", label: "Réglages" },
       ],
     },
   ];

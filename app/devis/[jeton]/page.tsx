@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { brand } from "@/config/brand";
-import { legal } from "@/config/legal";
 import { tarifs } from "@/config/tarifs";
 import { duree, eur2, heure, jourLong } from "@/components/admin/bureau/format";
 import { TYPES, nomClient } from "@/lib/admin-courses-shared";
 import { devisParJeton, htDe, statutAffiche, STATUTS_DEVIS } from "@/lib/devis";
+import { chargerReglages, renseigne } from "@/lib/reglages";
 import { ReponseDevis } from "./ReponseDevis";
 
 export const dynamic = "force-dynamic";
@@ -19,22 +19,19 @@ export async function generateMetadata({ params }: { params: { jeton: string } }
   };
 }
 
-/** Champ juridique affiché seulement s'il a été renseigné dans config/legal.ts. */
-const renseigne = (v: string) => (v.startsWith("[") ? null : v);
-
 export default async function DevisPublicPage({ params }: { params: { jeton: string } }) {
   const devis = await devisParJeton(params.jeton);
   if (!devis) notFound();
 
   const statut = statutAffiche(devis);
   const ht = htDe(devis.totalCents);
-  const ex = legal.exploitant;
+  const { entreprise: ex } = await chargerReglages();
   const mentions = [
     renseigne(ex.nom),
     renseigne(ex.formeJuridique),
     renseigne(ex.siret) && `SIRET ${ex.siret}`,
     renseigne(ex.tvaIntracommunautaire) && `TVA ${ex.tvaIntracommunautaire}`,
-    renseigne(legal.activite.registreVtc) && `Registre VTC ${legal.activite.registreVtc}`,
+    renseigne(ex.registreVtc) && `Registre VTC ${ex.registreVtc}`,
   ].filter(Boolean);
 
   return (

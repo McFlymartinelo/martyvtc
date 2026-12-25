@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { creneauEstLibre } from "@/lib/disponibilites";
 import { parseDateHeureParis } from "@/lib/dates";
 import { estimerDevis, type TypeCourse } from "@/lib/quote";
+import { chargerTarifs } from "@/lib/reglages";
 import type { ZoneId } from "@/config/tarifs";
 import type { ReservationInput } from "@/lib/validations/reservation";
 
@@ -32,7 +33,7 @@ export async function creerReservation(userId: string, input: ReservationInput) 
     dateHeure,
     heuresDisposition: input.heuresDisposition,
     siegeEnfant: input.siegeEnfant,
-  });
+  }, await chargerTarifs());
 
   try {
     return await prisma.$transaction(

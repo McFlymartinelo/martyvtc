@@ -1,27 +1,11 @@
 import { brand } from "@/config/brand";
-import { legal } from "@/config/legal";
 import { eur2, jourLong } from "@/components/admin/bureau/format";
 import { CHIP_FACTURE, ETATS_FACTURE, htFacture, type FactureDTO } from "@/lib/factures-shared";
-
-/** Champ juridique affiché seulement s'il a été renseigné dans config/legal.ts. */
-const renseigne = (v: string) => (v.startsWith("[") ? null : v);
-
-/** Mentions vendeur obligatoires encore à compléter (affichées en alerte côté admin). */
-export function mentionsManquantes() {
-  const ex = legal.exploitant;
-  return [
-    ["nom de l’exploitant", ex.nom],
-    ["SIRET", ex.siret],
-    ["adresse", ex.adresse],
-    ["TVA intracommunautaire ou mention d’exonération", ex.tvaIntracommunautaire],
-  ]
-    .filter(([, v]) => v.startsWith("["))
-    .map(([k]) => k);
-}
+import { renseigne, type Entreprise } from "@/lib/reglages-shared";
 
 /** La facture telle que le client la reçoit et l'imprime. */
-export function FactureDocument({ f, children }: { f: FactureDTO; children?: React.ReactNode }) {
-  const ex = legal.exploitant;
+/** `entreprise` : mentions de l'exploitant (réglages de l'admin). */
+export function FactureDocument({ f, entreprise: ex, children }: { f: FactureDTO; entreprise: Entreprise; children?: React.ReactNode }) {
   const ht = htFacture(f.totalCents, f.tvaPourcent);
   const avoir = f.type === "AVOIR";
   const vendeur = [renseigne(ex.formeJuridique), renseigne(ex.siret) && `SIRET ${ex.siret}`, renseigne(ex.rcs)].filter(Boolean);
@@ -150,8 +134,9 @@ export function FactureDocument({ f, children }: { f: FactureDTO; children?: Rea
       <footer className="b-doc-fine">
         {f.mention ? <p style={{ margin: "0 0 8px", whiteSpace: "pre-line" }}>{f.mention}</p> : null}
         Transport de personnes, TVA {f.tvaPourcent} %. Règlement par carte, virement, espèces ou chèque.
-        {renseigne(legal.activite.registreVtc) ? ` Registre VTC ${legal.activite.registreVtc}.` : ""}
-        {renseigne(legal.activite.assurance) ? ` Assurance RC professionnelle : ${legal.activite.assurance}.` : ""}
+        {renseigne(ex.iban) ? ` Virement : IBAN ${ex.iban}${renseigne(ex.bic) ? `, BIC ${ex.bic}` : ""}.` : ""}
+        {renseigne(ex.registreVtc) ? ` Registre VTC ${ex.registreVtc}.` : ""}
+        {renseigne(ex.assurance) ? ` Assurance RC professionnelle : ${ex.assurance}.` : ""}
       </footer>
     </article>
   );

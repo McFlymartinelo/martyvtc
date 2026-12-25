@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PageHead } from "@/components/admin/bureau/Sidebar";
 import { eur, heure, jourCourt } from "@/components/admin/bureau/format";
-import { facturation } from "@/config/facturation";
+import type { Facturation } from "@/lib/reglages-shared";
 import { nomClient, type CourseDTO } from "@/lib/admin-courses-shared";
 import { CHIP_FACTURE, ETATS_FACTURE, type EtatFacture, type FactureDTO } from "@/lib/factures-shared";
 import { facturerCourses } from "@/app/admin/factures/actions";
@@ -29,11 +29,14 @@ export function FacturesView({
   aFacturer,
   adresses,
   preselection,
+  delais,
 }: {
   factures: FactureDTO[];
   aFacturer: CourseDTO[];
   adresses: Record<string, string | null>;
   preselection?: string;
+  /** Délais de paiement par défaut (réglages). */
+  delais: Facturation;
 }) {
   const router = useRouter();
   const [filtre, setFiltre] = useState<Filtre>(preselection || (aFacturer.length && !factures.length) ? "afacturer" : "toutes");
@@ -222,6 +225,7 @@ export function FacturesView({
           courses={aFacturer.filter((c) => c.client.id === creation.clientId)}
           preselection={creation.ids}
           adresse={adresses[creation.clientId] ?? ""}
+          delais={delais}
           onClose={() => setCreation(null)}
         />
       ) : null}
@@ -229,7 +233,19 @@ export function FacturesView({
   );
 }
 
-function Creation({ courses, preselection, adresse, onClose }: { courses: CourseDTO[]; preselection: string[]; adresse: string; onClose: () => void }) {
+function Creation({
+  courses,
+  preselection,
+  adresse,
+  delais: facturation,
+  onClose,
+}: {
+  courses: CourseDTO[];
+  preselection: string[];
+  adresse: string;
+  delais: Facturation;
+  onClose: () => void;
+}) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string>();
@@ -319,10 +335,13 @@ function Creation({ courses, preselection, adresse, onClose }: { courses: Course
             <div className="b-f">
               <label htmlFor="fc-delai">Délai de paiement</label>
               <select id="fc-delai" value={delai} onChange={(e) => setDelai(e.target.value)}>
-                <option value="0">À réception</option>
-                <option value="15">15 jours</option>
-                <option value="30">30 jours</option>
-                <option value="45">45 jours</option>
+                {Array.from(new Set([0, 15, 30, 45, facturation.delaiParticulierJours, facturation.delaiProJours]))
+                  .sort((a, b) => a - b)
+                  .map((j) => (
+                    <option key={j} value={j}>
+                      {j ? `${j} jours` : "À réception"}
+                    </option>
+                  ))}
               </select>
             </div>
           </div>

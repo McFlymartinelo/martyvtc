@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zones } from "@/config/tarifs";
 import { estimerDevis, type TypeCourse } from "@/lib/quote";
+import { useTarifs } from "@/components/providers/TarifsProvider";
 import { calculerItineraire, geocoder, zoneDuLieu } from "@/lib/itineraire";
 import { whatsappDigits } from "@/lib/whatsapp";
 import {
@@ -410,6 +411,7 @@ function Formulaire({
   clients: ClientMini[];
   onChange: (s: DrawerState) => void;
 }) {
+  const tarifs = useTarifs();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string>();
@@ -480,7 +482,7 @@ function Formulaire({
     dateHeure: f.dateHeure,
     heuresDisposition: Number(f.heuresDisposition) || 3,
     siegeEnfant: f.siegeEnfant,
-  });
+  }, tarifs);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();

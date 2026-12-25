@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
 import { brand } from "@/config/brand";
 import { tarifs, zones, type ZoneId } from "@/config/tarifs";
+import { chargerTarifs, prixAppel, type Tarifs } from "@/lib/reglages";
 import { formatEuros } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -13,12 +14,19 @@ export const metadata: Metadata = {
     "Tarifs clairs pour vos courses VTC à Paris, en banlieue et vers les aéroports CDG, Orly et Beauvais. Aucun frais caché.",
 };
 
-function prixEntre(a: ZoneId, b: ZoneId) {
-  const key = [a, b].sort().join("-") as keyof typeof tarifs.grille;
-  return tarifs.grille[key];
+function prixEntre(t: Tarifs, a: ZoneId, b: ZoneId) {
+  return t.grille[[a, b].sort().join("-")];
 }
 
-export default function TarifsPage() {
+export default async function TarifsPage() {
+  const t = await chargerTarifs();
+  const appel = prixAppel(t);
+  const extras = tarifs.extras.map((extra) => {
+    const nom = extra.nom.toLowerCase();
+    if (nom.includes("nuit")) return { nom: `Supplément nuit (${t.nuitDebutHeure}h–${t.nuitFinHeure}h)`, valeur: `+${t.supplementNuitPourcent}%` };
+    if (nom.includes("siège") && t.siegeEnfantCents) return { nom: extra.nom, valeur: formatEuros(t.siegeEnfantCents) };
+    return extra;
+  });
   return (
     <>
       <section className="site-section border-t-0">
@@ -48,7 +56,7 @@ export default function TarifsPage() {
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] muted">{course.unite}</p>
                 <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.03em]">{course.nom}</h2>
                 <p className="mt-4 font-display text-4xl font-semibold tracking-[-0.04em] aura-num">
-                  {course.aPartirDe}
+                  {Math.round(appel[course.id] / 100)}
                   <span className="ml-1 text-xl muted">€</span>
                 </p>
                 <p className="mt-2 text-sm leading-relaxed muted">{course.description}</p>
@@ -86,7 +94,7 @@ export default function TarifsPage() {
                 </div>
                 <ul className="divide-y divide-line">
                   {zones.map((destination) => {
-                    const prix = prixEntre(origin.id, destination.id);
+                    const prix = prixEntre(t, origin.id, destination.id);
                     if (!prix) return null;
                     return (
                       <li key={destination.id} className="flex items-center justify-between gap-4 px-5 py-3 text-sm">
@@ -115,7 +123,7 @@ export default function TarifsPage() {
           </div>
           <Card>
             <ul className="divide-y divide-line">
-              {tarifs.extras.map((extra) => (
+              {extras.map((extra) => (
                 <li key={extra.nom} className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
                   <span className="text-sm text-[color:var(--aura-ink-2)]">{extra.nom}</span>
                   <span className="shrink-0 text-sm font-semibold">{extra.valeur}</span>
@@ -128,7 +136,7 @@ export default function TarifsPage() {
             </ul>
             <p className="mt-4 flex items-start gap-2 rounded-2xl border border-line bg-surface-raised p-3 text-xs leading-relaxed muted">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
-              Supplément nuit de {tarifs.nuitDebutHeure} h à {tarifs.nuitFinHeure} h. Le solde se règle au chauffeur à la fin
+              Supplément nuit de {t.nuitDebutHeure} h à {t.nuitFinHeure} h. Le solde se règle au chauffeur à la fin
               de la course.
             </p>
           </Card>
