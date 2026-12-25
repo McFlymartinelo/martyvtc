@@ -27,6 +27,7 @@ function toDTO(r: Row): CourseDTO {
     statut: r.statut,
     montant: r.montantEstime,
     paye: payes.reduce((s, p) => s + p.montant, 0),
+    acompteConserve: r.acompteConserve,
     modesPaiement: Array.from(new Set(payes.map((p) => p.mode))),
     kilometres: r.kilometres,
     dureeMinutes: r.dureeMinutes,

@@ -126,6 +126,8 @@ model Reservation {
   source            String            @default("site")
   notesInternes     String?
   statut            StatutReservation @default(EN_ATTENTE)
+  /// Course annulée : paiement gardé selon les CGV (annulation tardive), donc rien à rembourser.
+  acompteConserve   Boolean           @default(false)
   disponibiliteId   String?
   factureId         String?
   facture           Facture?          @relation(fields: [factureId], references: [id], onDelete: SetNull)

@@ -11,6 +11,7 @@ import { whatsappDigits } from "@/lib/whatsapp";
 import {
   changerStatut,
   encaisserSolde,
+  reglerAnnulation,
   enregistrerCourse,
   supprimerCourse,
   type CourseInput,
@@ -20,6 +21,7 @@ import {
   SOURCES,
   STATUTS,
   TYPES,
+  aRembourser,
   initiales,
   nomClient,
   resteDu,
@@ -115,8 +117,9 @@ function Fiche({ course: c, onChange }: { course: CourseDTO; onChange: (s: Drawe
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string>();
-  const [armed, setArmed] = useState<"annuler" | "supprimer" | null>(null);
+  const [armed, setArmed] = useState<"annuler" | "supprimer" | "rembourse" | "conserve" | null>(null);
   const reste = resteDu(c);
+  const rembourser = aRembourser(c);
   const tel = c.passagerTelephone || c.client.telephone;
   const montant = c.montant ?? 0;
 
@@ -260,6 +263,41 @@ function Fiche({ course: c, onChange }: { course: CourseDTO; onChange: (s: Drawe
             ))}
           </div>
         ) : null}
+
+        {rembourser > 0 ? (
+          <>
+            <Row k="À rembourser">
+              <span className="b-down" style={{ fontWeight: 600 }}>{eur2(rembourser)}</span>
+            </Row>
+            <p style={{ fontSize: 14, color: "var(--b-ink-2)", marginTop: 6 }}>
+              {c.modesPaiement.includes("stripe")
+                ? "Remboursez le paiement en ligne depuis Stripe : la fiche se met à jour toute seule. "
+                : "Remboursez le client, puis notez-le ici. "}
+              Annulation tardive : vos conditions permettent de garder l’acompte.
+            </p>
+            <div className="b-actions">
+              {c.modesPaiement.includes("stripe") ? (
+                <a className="b-btn line sm" href="https://dashboard.stripe.com/payments" target="_blank" rel="noreferrer">
+                  Ouvrir Stripe
+                </a>
+              ) : null}
+              {(["rembourse", "conserve"] as const).map((choix) => (
+                <button
+                  key={choix}
+                  type="button"
+                  className="b-btn line sm"
+                  disabled={pending}
+                  onClick={() => (armed === choix ? run(() => reglerAnnulation(c.id, choix)) : setArmed(choix))}
+                >
+                  {choix === "rembourse"
+                    ? armed === choix ? "Confirmer : argent déjà rendu" : "Marquer remboursé"
+                    : armed === choix ? "Confirmer : je garde l’acompte" : "Conserver l’acompte"}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : null}
+        {c.statut === "ANNULEE" && c.acompteConserve && c.paye > 0 ? <Row k="Acompte">conservé, annulation tardive</Row> : null}
 
         {c.facture ? (
           <Row k="Facture">

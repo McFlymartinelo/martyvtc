@@ -13,6 +13,7 @@ export type CourseDTO = {
   statut: StatutReservation;
   montant: number | null;
   paye: number;
+  acompteConserve: boolean;
   modesPaiement: string[];
   kilometres: number | null;
   dureeMinutes: number | null;
@@ -82,6 +83,11 @@ export function dureeCourse(c: Pick<CourseDTO, "dureeMinutes" | "typeCourse" | "
 export function resteDu(c: Pick<CourseDTO, "statut" | "montant" | "paye">) {
   if (c.statut === "ANNULEE" || !c.montant) return 0;
   return Math.max(0, c.montant - c.paye);
+}
+
+/** Encaissé sur une course annulée, ni remboursé ni conservé. */
+export function aRembourser(c: Pick<CourseDTO, "statut" | "paye" | "acompteConserve">) {
+  return c.statut === "ANNULEE" && !c.acompteConserve ? c.paye : 0;
 }
 
 export function nomClient(c: ClientMini) {
