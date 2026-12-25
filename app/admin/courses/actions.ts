@@ -6,6 +6,7 @@ import type { StatutReservation } from "@prisma/client";
 import { auth } from "@/auth";
 import { zones } from "@/config/tarifs";
 import { parseDateHeureParis } from "@/lib/dates";
+import { encaisserSoldes } from "@/lib/encaissement";
 import { prisma } from "@/lib/prisma";
 import { annulerCheckoutEnAttente } from "@/lib/stripe";
 
@@ -133,12 +134,9 @@ const modes = z.enum(["carte", "especes", "virement"]);
 export async function encaisserSolde(id: string, mode: z.infer<typeof modes>): Promise<ActionResult> {
   await exigerAdmin();
   if (!modes.safeParse(mode).success) return { ok: false, error: "Mode de paiement invalide." };
-  const course = await prisma.reservation.findUnique({ where: { id }, include: { paiements: true } });
+  const course = await prisma.reservation.findUnique({ where: { id }, select: { id: true } });
   if (!course) return { ok: false, error: "Course introuvable." };
-  const paye = course.paiements.filter((p) => p.statut === "PAYE").reduce((s, p) => s + p.montant, 0);
-  const reste = (course.montantEstime ?? 0) - paye;
-  if (reste <= 0) return { ok: false, error: "Cette course est déjà soldée." };
-  await prisma.paiement.create({ data: { reservationId: id, montant: reste, statut: "PAYE", mode } });
+  if (!(await encaisserSoldes({ id }, mode))) return { ok: false, error: "Cette course est déjà soldée." };
   rafraichir();
   return { ok: true, id };
 }

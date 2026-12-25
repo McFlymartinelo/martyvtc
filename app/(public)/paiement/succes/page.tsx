@@ -29,7 +29,9 @@ export default async function PaiementSuccesPage({
           <p className="eyebrow mt-6 justify-center">Paiement</p>
           <h1 className="display-title mt-2">Paiement reçu.</h1>
           <p className="lead mx-auto mt-3 max-w-lg">
-            Votre trajet est confirmé. Un reçu vous a été envoyé par e-mail.
+            {paiement?.reservation.statut === "ANNULEE"
+              ? "Cette course avait été annulée entre-temps. Contactez-moi pour le remboursement."
+              : "Votre trajet est confirmé. Un reçu vous a été envoyé par e-mail."}
           </p>
         </div>
 
