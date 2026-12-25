@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BonDeCourse } from "@/components/accueil/BonDeCourse";
-import { QUESTIONS } from "@/components/home/Faq";
+import { QUESTIONS } from "@/components/accueil/questions";
 import { brand } from "@/config/brand";
 import { zones } from "@/config/tarifs";
 import { chargerTarifs } from "@/lib/reglages";

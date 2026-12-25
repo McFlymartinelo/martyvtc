@@ -141,15 +141,6 @@ summary::-webkit-details-marker {
     @apply border-t border-line py-16 sm:py-24;
   }
 
-  .display-hero {
-    font-family: var(--aura-font-display);
-    font-size: clamp(2.55rem, 6vw, 4.9rem);
-    font-weight: 650;
-    line-height: 0.98;
-    letter-spacing: -0.045em;
-    text-wrap: balance;
-  }
-
   .display-title {
     font-family: var(--aura-font-display);
     font-size: clamp(2rem, 4.2vw, 3.25rem);
@@ -191,14 +182,6 @@ summary::-webkit-details-marker {
     @apply rounded-[22px] border border-line bg-surface p-5 sm:p-6;
   }
 
-  .surface-card--soft {
-    @apply rounded-[22px] border border-transparent bg-surface-raised p-5 sm:p-6;
-  }
-
-  .hairline {
-    @apply border border-line;
-  }
-
   /* Alias historiques, utilisés par les pages pas encore migrées. */
   .label {
     @apply mb-2 block text-[11px] font-semibold uppercase tracking-[0.18em] text-muted;
@@ -231,44 +214,6 @@ summary::-webkit-details-marker {
     padding-block: 12px;
     min-height: 110px;
     resize: vertical;
-  }
-
-  .btn-primary,
-  .btn-ghost {
-    display: inline-flex;
-    min-height: 48px;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 0 20px;
-    border-radius: var(--aura-r-full);
-    font-family: var(--aura-font-sans);
-    font-size: 14.5px;
-    font-weight: 650;
-    line-height: 1;
-    text-decoration: none;
-    white-space: nowrap;
-    transition: transform 200ms var(--aura-ease-spring),
-      background-color 200ms var(--aura-ease-out),
-      border-color 200ms var(--aura-ease-out);
-  }
-
-  .btn-primary {
-    border: 1px solid transparent;
-    background: var(--aura-accent-solid);
-    color: var(--aura-on-accent);
-    box-shadow: var(--aura-shadow-accent);
-  }
-
-  .btn-ghost {
-    border: 1px solid var(--aura-line-strong);
-    background: transparent;
-    color: var(--aura-ink);
-  }
-
-  .btn-primary:active,
-  .btn-ghost:active {
-    transform: scale(0.97);
   }
 
   .legal-prose {
@@ -344,16 +289,6 @@ summary::-webkit-details-marker {
 .mobile-tabbar .aura-tab[aria-selected="true"] {
   background: transparent;
   color: var(--aura-accent-strong);
-}
-
-.mobile-tabbar .aura-tabbar--capsule .aura-tabbar__pill {
-  background: var(--aura-accent-soft);
-}
-
-@media (max-width: 767px) {
-  .has-mobile-tabbar {
-    padding-bottom: calc(78px + env(safe-area-inset-bottom));
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

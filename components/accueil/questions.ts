@@ -1,5 +1,4 @@
-import { Plus } from "lucide-react";
-
+/** Questions fréquentes affichées sur l'accueil. */
 export const QUESTIONS = [
   {
     q: "Comment se passe le paiement ?",
@@ -22,31 +21,3 @@ export const QUESTIONS = [
     a: "Oui, une facture peut être émise au nom de votre société. Indiquez la raison sociale et le SIRET dans le commentaire, ou demandez-la après la course.",
   },
 ];
-
-export function Faq() {
-  return (
-    <section className="site-section">
-      <div className="site-wrap grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
-        <div>
-          <p className="eyebrow">Questions</p>
-          <h2 className="display-title mt-3">
-            Tout ce qu&apos;on me demande
-            <br />
-            avant de monter.
-          </h2>
-        </div>
-        <div className="grid gap-2">
-          {QUESTIONS.map((item) => (
-            <details key={item.q} className="group rounded-2xl border border-line bg-surface px-5 py-4">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-paper marker:hidden">
-                {item.q}
-                <Plus className="h-4 w-4 shrink-0 text-accent transition-transform group-open:rotate-45" aria-hidden />
-              </summary>
-              <p className="mt-3 text-sm leading-relaxed muted">{item.a}</p>
-            </details>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
