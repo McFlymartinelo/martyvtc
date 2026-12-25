@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zones } from "@/config/tarifs";
 import { estimerDevis, type TypeCourse } from "@/lib/quote";
-import { useTarifs } from "@/components/providers/TarifsProvider";
+import { useElectrique, useTarifs } from "@/components/providers/TarifsProvider";
 import { calculerItineraire, geocoder, zoneDuLieu } from "@/lib/itineraire";
+import { energieCourse } from "@/lib/vehicule-electrique";
 import { whatsappDigits } from "@/lib/whatsapp";
 import {
   changerStatut,
@@ -117,6 +118,7 @@ function Fiche({ course: c, onChange }: { course: CourseDTO; onChange: (s: Drawe
   const [error, setError] = useState<string>();
   const [armed, setArmed] = useState<"annuler" | "supprimer" | null>(null);
   const reste = resteDu(c);
+  const energie = energieCourse(c, new Date(c.dateHeure), useElectrique());
   const tel = c.passagerTelephone || c.client.telephone;
   const montant = c.montant ?? 0;
 
@@ -168,6 +170,10 @@ function Fiche({ course: c, onChange }: { course: CourseDTO; onChange: (s: Drawe
             {c.kilometres ? `${c.kilometres} km` : "—"} · {c.dureeMinutes ? duree(c.dureeMinutes) : "—"}
           </Row>
         ) : null}
+        <Row k="Énergie estimée">
+          <span className="num">{Math.round(energie.kwh)} kWh · {eur2(energie.coutHtCents)} HT</span>
+          <small style={{ color: "var(--b-ink-3)" }}> · {Math.round(energie.km + energie.kmVide)} km, retour à vide compris</small>
+        </Row>
         {c.typeCourse === "disposition" && c.heuresDisposition ? <Row k="Durée réservée">{c.heuresDisposition} h</Row> : null}
         <Row k="Passagers, bagages">
           {c.nombrePassagers} · {c.nombreBagages}

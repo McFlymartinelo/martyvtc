@@ -20,7 +20,7 @@ const depenseSchema = z.object({
   tvaPourcent: z.coerce.number().min(0).max(20),
   modePaiement: z.enum(Object.keys(MODES_DEPENSE) as [keyof typeof MODES_DEPENSE, ...(keyof typeof MODES_DEPENSE)[]]),
   kilometrage: optionnel(z.coerce.number().int().min(0).max(2_000_000)),
-  litres: optionnel(z.coerce.number().positive().max(500)),
+  litres: optionnel(z.coerce.number().positive().max(2000)),
   justificatifId: z.string().trim().max(40).optional().transform((v) => v || null),
 });
 

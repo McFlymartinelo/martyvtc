@@ -692,7 +692,9 @@ export function ReservationWizard() {
                     </div>
                   ) : null}
 
-                  <AvailabilityCalendar value={dateHeure} onSelect={setDateHeure} />
+                  <AvailabilityCalendar
+                    trajet={{ typeCourse, ...zonesEffectives, heuresDisposition: Number(values.heuresDisposition) || 3 }}
+                    value={dateHeure} onSelect={setDateHeure} />
 
                   {error ? <Alert tone="danger" className="mt-4">{error}</Alert> : null}
 
