@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { brand } from "@/config/brand";
+import { MartyLogo } from "@/components/brand/MartySymbol";
 import { tarifs } from "@/config/tarifs";
 import { duree, eur2, heure, jourLong } from "@/components/admin/bureau/format";
 import { TYPES, nomClient } from "@/lib/admin-courses-shared";
@@ -39,7 +40,7 @@ export default async function DevisPublicPage({ params }: { params: { jeton: str
       <article className="b-doc" aria-labelledby="doc-titre">
         <header className="b-doc-head">
           <div>
-            <div className="b-doc-brand">{brand.name}</div>
+            <div className="b-doc-brand"><MartyLogo title={brand.name} /></div>
             <div className="b-doc-sub">
               {brand.legalName} · chauffeur privé
               <br />

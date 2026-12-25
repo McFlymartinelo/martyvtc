@@ -1,36 +1,14 @@
 import type { CSSProperties } from "react";
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, Source_Serif_4, Space_Grotesk } from "next/font/google";
 import { brand } from "@/config/brand";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { PwaBridge } from "@/components/providers/PwaBridge";
 import { siteUrl } from "@/lib/utils";
+import { policeBureau } from "./fonts/bureau";
 import "@/src/aura/aura.css";
 import "./globals.css";
 import "./admin/bureau.css";
 import "./maitre.css";
-
-const display = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-display",
-  weight: ["500", "600", "700"],
-  display: "swap",
-});
-
-const body = DM_Sans({
-  subsets: ["latin"],
-  variable: "--font-body",
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-// Police de la passe C : site public (.maitre) et admin (« le bureau »).
-const bureau = Source_Serif_4({
-  subsets: ["latin"],
-  variable: "--font-bureau",
-  style: ["normal", "italic"],
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -96,12 +74,13 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  colorScheme: "dark",
-  themeColor: "#070707",
+  colorScheme: "light",
+  themeColor: brand.colors.accent,
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const cssVars = {
+    "--font-bureau": policeBureau,
     "--background": brand.colors.background,
     "--foreground": brand.colors.secondary,
     "--accent": brand.colors.accent,
@@ -115,9 +94,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   } as CSSProperties;
 
   return (
-    <html lang="fr" data-theme="dark" data-accent="marty" suppressHydrationWarning>
+    <html lang="fr" data-theme="light" data-accent="marty" suppressHydrationWarning>
       <body
-        className={`${display.variable} ${body.variable} ${bureau.variable} aura-app font-sans antialiased`}
+        className="aura-app font-sans antialiased"
         style={cssVars}
       >
         <a

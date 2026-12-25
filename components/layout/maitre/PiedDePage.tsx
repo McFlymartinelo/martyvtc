@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BarreMobile } from "@/components/layout/maitre/BarreMobile";
 import { brand } from "@/config/brand";
+import { MartyLogo } from "@/components/brand/MartySymbol";
 
 const tel = brand.contact.telephone;
 
@@ -11,10 +12,7 @@ export function PiedDePage() {
         <div className="wrap">
           <div>
             <div className="wm">
-              <span className="crest" aria-hidden>
-                M
-              </span>
-              <b>{brand.name}</b>
+              <MartyLogo className="logo" title={brand.name} />
               <small>chauffeur privé</small>
             </div>
             <p>

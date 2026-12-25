@@ -4,13 +4,13 @@
 
 /* ==========================================================================
    Marty VTC — pont de tokens Aura
-   Direction : Precision / instrument, thème sombre, accent lime.
+   Direction : « chauffeur de maître », thème clair, accent vert anglais.
    Aucune couleur en dur dans les écrans : tout passe par --aura-*.
    ========================================================================== */
 
 :root,
-[data-theme="dark"] {
-  color-scheme: dark;
+[data-theme="light"] {
+  color-scheme: light;
 
   /* Pont vers les anciennes variables du projet (compatibilité). */
   --background: var(--aura-bg);
@@ -24,55 +24,53 @@
   --muted: var(--aura-ink-3);
   --danger: var(--aura-danger);
 
-  /* Typographie : on réutilise les deux polices next/font de la marque. */
-  --aura-font-display: var(--font-display), "Space Grotesk", ui-sans-serif,
-    system-ui, sans-serif;
-  --aura-font-sans: var(--font-body), "DM Sans", ui-sans-serif, system-ui,
-    -apple-system, "Segoe UI", sans-serif;
+  /* Typographie : on réutilise la police next/font de la marque. */
+  --aura-font-display: var(--font-bureau), "Source Serif 4", Georgia, serif;
+  --aura-font-sans: var(--font-bureau), "Source Serif 4", Georgia, serif;
 
   /* Fond et surfaces Marty — valeurs synchronisées avec
      brand-kit/04-tokens/marty-tokens.css. */
-  --aura-bg: #070707;
-  --aura-canvas: #030303;
-  --aura-surface: #101010;
-  --aura-surface-2: #161616;
-  --aura-surface-3: #202020;
-  --aura-ink: #f4f1ea;
-  --aura-ink-2: #c7c5be;
-  --aura-ink-3: #8a8a86;
-  --aura-line: #242424;
-  --aura-line-strong: #3b3b38;
-  --aura-overlay: rgb(3 3 3 / 0.76);
+  --aura-bg: #f3ede0;
+  --aura-canvas: #e9e1d0;
+  --aura-surface: #fbf8f1;
+  --aura-surface-2: #e9e1d0;
+  --aura-surface-3: #ded5c2;
+  --aura-ink: #1b1b18;
+  --aura-ink-2: #4a4740;
+  --aura-ink-3: #6f6a5f;
+  --aura-line: #d3c9b4;
+  --aura-line-strong: #b9ad94;
+  --aura-overlay: rgb(27 27 24 / 0.55);
 
-  /* Accent lime Marty. Les canaux alimentent les dégradés d'Aura (carte héro). */
-  --aura-accent-h: 128;
-  --aura-accent-c: 0.19;
-  --aura-accent-l: 90%;
-  --aura-accent: #c6ff3d;
-  --aura-accent-solid: #c6ff3d;
-  --aura-accent-strong: #d8ff78;
-  --aura-accent-soft: #1b240e;
-  --aura-on-accent: #0a0a0a;
+  /* Accent vert anglais. Les canaux alimentent les dégradés d'Aura (carte héro). */
+  --aura-accent-h: 167;
+  --aura-accent-c: 0.045;
+  --aura-accent-l: 32%;
+  --aura-accent: #173a2e;
+  --aura-accent-solid: #173a2e;
+  --aura-accent-strong: #173a2e;
+  --aura-accent-soft: #e2e6d8;
+  --aura-on-accent: #f3ede0;
 
   /* États. */
-  --aura-success: #7ee2a8;
-  --aura-success-soft: #12261b;
-  --aura-warn: #ffc46b;
-  --aura-warn-soft: #2a1f0d;
-  --aura-danger: #ff4d4d;
-  --aura-danger-soft: #2b1212;
-  --aura-info: #8ab4ff;
-  --aura-info-soft: #121b2b;
+  --aura-success: #2f6b45;
+  --aura-success-soft: #e1eadb;
+  --aura-warn: #8a5a12;
+  --aura-warn-soft: #f3e6c8;
+  --aura-danger: #a8322a;
+  --aura-danger-soft: #f3dcd6;
+  --aura-info: #2b5476;
+  --aura-info-soft: #dfe7ec;
 
   /* Ombres diffuses, jamais noires dures. */
   --aura-shadow-1: 0 1px 2px rgb(0 0 0 / 0.24), 0 8px 24px -18px rgb(0 0 0 / 0.5);
   --aura-shadow-2: 0 2px 6px rgb(0 0 0 / 0.3), 0 18px 40px -24px rgb(0 0 0 / 0.62);
   --aura-shadow-3: 0 4px 10px rgb(0 0 0 / 0.34), 0 36px 80px -28px rgb(0 0 0 / 0.7);
-  --aura-shadow-accent: 0 16px 38px -18px rgb(198 255 61 / 0.42);
+  --aura-shadow-accent: none;
 
   --aura-glass: color-mix(in oklab, var(--aura-bg) 76%, transparent);
   --aura-glass-strong: color-mix(in oklab, var(--aura-bg) 90%, transparent);
-  --aura-glass-border: rgb(255 255 255 / 0.1);
+  --aura-glass-border: #d3c9b4;
 
   --aura-grain-opacity: 0.045;
 
@@ -80,12 +78,12 @@
 }
 
 [data-accent="marty"] {
-  --aura-accent: #c6ff3d;
-  --aura-accent-solid: #c6ff3d;
-  --aura-accent-strong: #d8ff78;
-  --aura-accent-soft: #1b240e;
-  --aura-on-accent: #0a0a0a;
-  --aura-shadow-accent: 0 16px 38px -18px rgb(198 255 61 / 0.42);
+  --aura-accent: #173a2e;
+  --aura-accent-solid: #173a2e;
+  --aura-accent-strong: #173a2e;
+  --aura-accent-soft: #e2e6d8;
+  --aura-on-accent: #f3ede0;
+  --aura-shadow-accent: none;
 }
 
 html {
@@ -95,10 +93,8 @@ html {
 body {
   /* next/font expose les variables sur <body> : on résout les polices ici,
      pas sur :root, sinon var(--font-display) est invalide. */
-  --aura-font-display: var(--font-display), "Space Grotesk", ui-sans-serif,
-    system-ui, sans-serif;
-  --aura-font-sans: var(--font-body), "DM Sans", ui-sans-serif, system-ui,
-    -apple-system, "Segoe UI", sans-serif;
+  --aura-font-display: var(--font-bureau), "Source Serif 4", Georgia, serif;
+  --aura-font-sans: var(--font-bureau), "Source Serif 4", Georgia, serif;
   background: var(--aura-bg);
   color: var(--aura-ink);
   font-family: var(--aura-font-sans);

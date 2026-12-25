@@ -355,7 +355,7 @@ export function ReservationWizard() {
     }
   });
 
-  const whatsappMessage = `Bonjour ${brand.name}, je voudrais ${quote.label} pour ${formatEuros(quote.totalCents)}.`;
+  const whatsappMessage = `Bonjour ${brand.prenom}, je voudrais ${quote.label} pour ${formatEuros(quote.totalCents)}.`;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">

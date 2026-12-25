@@ -27,14 +27,14 @@ function escapeHtml(value: string) {
 function layout(title: string, content: string) {
   return `<!doctype html>
 <html lang="fr">
-  <body style="margin:0;background:#070707;color:#f4f1ea;font-family:Arial,Helvetica,sans-serif">
+  <body style="margin:0;background:#f3ede0;color:#1b1b18;font-family:'Source Serif 4',Georgia,'Times New Roman',serif">
     <div style="max-width:560px;margin:0 auto;padding:32px 20px">
-      <p style="margin:0 0 24px;font-size:20px;font-weight:700;letter-spacing:-0.03em;color:#c6ff3d">${escapeHtml(brand.name)}</p>
-      <div style="background:#101010;border:1px solid #262626;border-radius:18px;padding:24px">
-        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.2;color:#f4f1ea">${escapeHtml(title)}</h1>
-        <div style="font-size:14px;line-height:1.65;color:#c7c5be">${content}</div>
+      <p style="margin:0 0 24px"><img src="${siteUrl()}/icons/logo-email.png" width="188" height="32" alt="${escapeHtml(brand.name)}" style="display:block;border:0;font:600 20px Georgia,serif;color:#173a2e" /></p>
+      <div style="background:#fbf8f1;border:1px solid #d3c9b4;border-radius:4px;padding:24px">
+        <h1 style="margin:0 0 16px;font-size:24px;font-weight:600;line-height:1.2;color:#1b1b18">${escapeHtml(title)}</h1>
+        <div style="font-size:16px;line-height:1.6;color:#4a4740">${content}</div>
       </div>
-      <p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#8a8a86">
+      <p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#6f6a5f">
         ${escapeHtml(brand.legalName)} · ${escapeHtml(brand.contact.telephone)}<br />
         ${escapeHtml(brand.contact.email)} · ${escapeHtml(brand.contact.zone)}
       </p>
@@ -77,8 +77,8 @@ export async function envoyerConfirmationReservation(params: {
     html: layout(
       "Votre trajet est enregistré",
       `<p style="margin:0 0 12px">Bonjour ${safe.nom},</p>
-       <p style="margin:0 0 16px">Votre réservation est bien enregistrée. Statut : <strong style="color:#f4f1ea">${safe.statut}</strong>.</p>
-       <p style="margin:0 0 4px"><strong style="color:#f4f1ea">${safe.depart}</strong> → <strong style="color:#f4f1ea">${safe.arrivee}</strong></p>
+       <p style="margin:0 0 16px">Votre réservation est bien enregistrée. Statut : <strong style="color:#1b1b18">${safe.statut}</strong>.</p>
+       <p style="margin:0 0 4px"><strong style="color:#1b1b18">${safe.depart}</strong> → <strong style="color:#1b1b18">${safe.arrivee}</strong></p>
        <p style="margin:0">${safe.dateLabel}</p>`,
     ),
   });
@@ -105,10 +105,10 @@ export async function envoyerRecuPaiement(params: {
     html: layout(
       "Paiement reçu",
       `<p style="margin:0 0 12px">Bonjour ${safe.nom},</p>
-       <p style="margin:0 0 16px">Nous avons bien reçu votre paiement de <strong style="color:#c6ff3d">${escapeHtml(
+       <p style="margin:0 0 16px">Nous avons bien reçu votre paiement de <strong style="color:#173a2e">${escapeHtml(
          formatEuros(params.montantCents),
        )}</strong>.</p>
-       <p style="margin:0 0 4px"><strong style="color:#f4f1ea">${safe.depart}</strong> → <strong style="color:#f4f1ea">${safe.arrivee}</strong></p>
+       <p style="margin:0 0 4px"><strong style="color:#1b1b18">${safe.depart}</strong> → <strong style="color:#1b1b18">${safe.arrivee}</strong></p>
        <p style="margin:0">${safe.dateLabel}</p>
        <p style="margin:16px 0 0">Merci. À très vite à bord.</p>`,
     ),
@@ -134,7 +134,7 @@ export async function envoyerMessageContact(params: {
     subject: `Nouveau message — ${params.nom.replace(/[\r\n]+/g, " ")}`,
     html: layout(
       "Nouveau message depuis le site",
-      `<p style="margin:0 0 12px"><strong style="color:#f4f1ea">${safe.nom}</strong><br />
+      `<p style="margin:0 0 12px"><strong style="color:#1b1b18">${safe.nom}</strong><br />
        ${safe.email}${safe.telephone ? `<br />${safe.telephone}` : ""}</p>
        <p style="margin:0">${safe.message}</p>`,
     ),
@@ -164,7 +164,7 @@ export async function envoyerBienvenue(params: { to: string; nom: string }) {
       "Votre compte est prêt",
       `<p style="margin:0 0 12px">Bonjour ${escapeHtml(params.nom)},</p>
        <p style="margin:0">Votre accès est créé. Vous pouvez dès maintenant réserver un trajet, suivre vos courses et retrouver vos reçus depuis votre espace client.</p>
-       <p style="margin:16px 0 0"><a href="${siteUrl()}/reservation" style="display:inline-block;background:#c6ff3d;color:#0a0a0a;font-weight:700;padding:12px 18px;border-radius:999px;text-decoration:none">Réserver un trajet</a></p>`,
+       <p style="margin:16px 0 0"><a href="${siteUrl()}/reservation" style="display:inline-block;background:#173a2e;color:#f3ede0;font-weight:600;padding:12px 18px;border-radius:2px;text-decoration:none">Réserver un trajet</a></p>`,
     ),
   });
 }
@@ -179,7 +179,7 @@ export async function envoyerDevisClient(params: {
   lien: string;
   message: string | null;
 }) {
-  const bouton = `<a href="${escapeHtml(params.lien)}" style="display:inline-block;background:#c6ff3d;color:#0a0a0a;font-weight:700;padding:12px 18px;border-radius:999px;text-decoration:none">Voir et accepter le devis</a>`;
+  const bouton = `<a href="${escapeHtml(params.lien)}" style="display:inline-block;background:#173a2e;color:#f3ede0;font-weight:600;padding:12px 18px;border-radius:2px;text-decoration:none">Voir et accepter le devis</a>`;
   await sendOrLog({
     to: params.to,
     replyTo: brand.contact.email,
@@ -188,11 +188,11 @@ export async function envoyerDevisClient(params: {
       `Votre devis ${params.reference}`,
       `<p style="margin:0 0 12px">Bonjour ${escapeHtml(params.nom)},</p>
        ${params.message ? `<p style="margin:0 0 12px">${escapeHtml(params.message).replace(/\n/g, "<br/>")}</p>` : ""}
-       <p style="margin:0 0 4px">${params.objet ? `<strong style="color:#f4f1ea">${escapeHtml(params.objet)}</strong><br />` : ""}
-       Montant : <strong style="color:#c6ff3d">${escapeHtml(formatEuros(params.totalCents))} TTC</strong>, prix fixe.</p>
+       <p style="margin:0 0 4px">${params.objet ? `<strong style="color:#1b1b18">${escapeHtml(params.objet)}</strong><br />` : ""}
+       Montant : <strong style="color:#173a2e">${escapeHtml(formatEuros(params.totalCents))} TTC</strong>, prix fixe.</p>
        <p style="margin:0 0 16px">Valable jusqu’au ${escapeHtml(params.validiteLabel)}.</p>
        <p style="margin:0">${bouton}</p>
-       <p style="margin:16px 0 0;font-size:12px;color:#8a8a86">Le lien ouvre le devis complet. Vous pourrez l’accepter ou le refuser en un clic.</p>`,
+       <p style="margin:16px 0 0;font-size:12px;color:#6f6a5f">Le lien ouvre le devis complet. Vous pourrez l’accepter ou le refuser en un clic.</p>`,
     ),
   });
 }
@@ -210,9 +210,9 @@ export async function notifierReponseDevis(params: {
     subject: `Devis ${params.reference} ${verbe} par ${params.client.replace(/[\r\n]+/g, " ")}`,
     html: layout(
       `Devis ${verbe}`,
-      `<p style="margin:0 0 12px"><strong style="color:#f4f1ea">${escapeHtml(params.client)}</strong> a ${verbe} le devis ${escapeHtml(params.reference)} (${escapeHtml(formatEuros(params.totalCents))} TTC).</p>
+      `<p style="margin:0 0 12px"><strong style="color:#1b1b18">${escapeHtml(params.client)}</strong> a ${verbe} le devis ${escapeHtml(params.reference)} (${escapeHtml(formatEuros(params.totalCents))} TTC).</p>
        ${params.accepte ? `<p style="margin:0 0 16px">Il reste à le convertir en course depuis le bureau.</p>` : ""}
-       <p style="margin:0"><a href="${escapeHtml(params.lienAdmin)}" style="color:#c6ff3d">Ouvrir le devis</a></p>`,
+       <p style="margin:0"><a href="${escapeHtml(params.lienAdmin)}" style="color:#173a2e">Ouvrir le devis</a></p>`,
     ),
   });
 }
@@ -231,7 +231,7 @@ export async function envoyerFactureClient(params: {
   const reglement = params.avoir
     ? ""
     : params.resteCents > 0
-      ? `<p style="margin:0 0 16px">Reste à régler : <strong style="color:#c6ff3d">${escapeHtml(formatEuros(params.resteCents))}</strong>, avant le ${escapeHtml(params.echeanceLabel)}.</p>`
+      ? `<p style="margin:0 0 16px">Reste à régler : <strong style="color:#173a2e">${escapeHtml(formatEuros(params.resteCents))}</strong>, avant le ${escapeHtml(params.echeanceLabel)}.</p>`
       : `<p style="margin:0 0 16px">Elle est entièrement réglée. Merci.</p>`;
   await sendOrLog({
     to: params.to,
@@ -240,9 +240,9 @@ export async function envoyerFactureClient(params: {
     html: layout(
       `Votre ${quoi} ${params.reference}`,
       `<p style="margin:0 0 12px">Bonjour ${escapeHtml(params.nom)},</p>
-       <p style="margin:0 0 12px">Vous trouverez ci-dessous votre ${quoi} d’un montant de <strong style="color:#f4f1ea">${escapeHtml(formatEuros(Math.abs(params.totalCents)))} TTC</strong>.</p>
+       <p style="margin:0 0 12px">Vous trouverez ci-dessous votre ${quoi} d’un montant de <strong style="color:#1b1b18">${escapeHtml(formatEuros(Math.abs(params.totalCents)))} TTC</strong>.</p>
        ${reglement}
-       <p style="margin:0"><a href="${escapeHtml(params.lien)}" style="display:inline-block;background:#c6ff3d;color:#0a0a0a;font-weight:700;padding:12px 18px;border-radius:999px;text-decoration:none">Voir et télécharger</a></p>`,
+       <p style="margin:0"><a href="${escapeHtml(params.lien)}" style="display:inline-block;background:#173a2e;color:#f3ede0;font-weight:600;padding:12px 18px;border-radius:2px;text-decoration:none">Voir et télécharger</a></p>`,
     ),
   });
 }

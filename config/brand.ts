@@ -1,24 +1,26 @@
 export const brand = {
-  name: "Marty",
+  name: "Marty VTC",
+  /** Prénom du chauffeur, pour les phrases à la première personne. */
+  prenom: "Marty",
   legalName: "Marty VTC",
   tagline: "Le trajet, sans le théâtre.",
   description:
     "Chauffeur VTC indépendant. Ponctuel, discret, véhicule premium. Réservation en quelques secondes — sans plateforme, sans surprise.",
   logo: "/logo.svg",
   colors: {
-    accent: "#C6FF3D",
-    accentForeground: "#0A0A0A",
-    secondary: "#F4F1EA",
-    background: "#070707",
-    surface: "#101010",
-    surfaceRaised: "#161616",
-    border: "#242424",
-    muted: "#8A8A86",
-    danger: "#FF4D4D",
+    accent: "#173A2E",
+    accentForeground: "#F3EDE0",
+    secondary: "#1B1B18",
+    background: "#F3EDE0",
+    surface: "#FBF8F1",
+    surfaceRaised: "#E9E1D0",
+    border: "#D3C9B4",
+    muted: "#6F6A5F",
+    danger: "#A8322A",
   },
   fonts: {
-    display: "Space Grotesk",
-    body: "DM Sans",
+    display: "Source Serif 4",
+    body: "Source Serif 4",
   },
   contact: {
     email: "contact@example.com",
